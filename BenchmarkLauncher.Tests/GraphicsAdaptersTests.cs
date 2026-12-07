@@ -11,6 +11,7 @@ public class GraphicsAdaptersTests
 {
 	[Theory]
 	[InlineData("shadowbringers")]
+	[InlineData("dawntrail")]
 	[InlineData("evercold")]
 	public void PicksTheFirstRealCardWithAMonitor(string id)
 	{
@@ -39,6 +40,9 @@ public class GraphicsAdaptersTests
 			],
 			adapter?.Entries);
 		Assert.Equal([new(800, 600), new(1920, 1080)], adapter?.Monitors[0].Modes);
+		Assert.Equal(
+			id == "evercold" ? new ScreenSize(1920, 1080) : null,
+			adapter?.Monitors[0].DisplaySize);
 	}
 
 	[Fact]
@@ -47,9 +51,11 @@ public class GraphicsAdaptersTests
 		var evercold = BenchmarkCatalog.FindById("evercold")!;
 		ScreenSize[] modes = [new(800, 600), new(1024, 768), new(1600, 900), new(1920, 1080)];
 
-		var detected = ScreenSizes.For(evercold, modes, []).Select(choice => $"{choice}");
+		var detected = ScreenSizes.For(
+			evercold, modes, [], ScreenMode.Windowed, null).Select(choice => $"{choice}");
 		var fallback = ScreenSizes.For(
-			BenchmarkCatalog.FindById("shadowbringers")!, [], [new(2560, 1440)]);
+			BenchmarkCatalog.FindById("shadowbringers")!, [], [new(2560, 1440)],
+			ScreenMode.Windowed, null);
 
 		Assert.Equal(["1920 × 1080", "(1024 × 768)", "(1600 × 900)"], detected);
 		Assert.Equal(
@@ -57,6 +63,26 @@ public class GraphicsAdaptersTests
 			fallback.Where(choice => choice.IsOfficial).Select(choice => choice.Size));
 		Assert.Equal(17, fallback.Count);
 		Assert.Equal("(2560 × 1440)", $"{fallback[^1]}");
+	}
+
+	[Fact]
+	public void EvercoldHidesModesLargerThanTheDesktopOnlyWhenNotFullScreen()
+	{
+		var evercold = BenchmarkCatalog.FindById("evercold")!;
+		var shadowbringers = BenchmarkCatalog.FindById("shadowbringers")!;
+		ScreenSize[] modes = [new(1920, 1080), new(3840, 2160)];
+		var desktop = new ScreenSize(1920, 1080);
+
+		var windowed = ScreenSizes.For(
+			evercold, modes, [], ScreenMode.Windowed, desktop).Select(choice => choice.Size);
+		var fullScreen = ScreenSizes.For(
+			evercold, modes, [], ScreenMode.FullScreen, desktop).Select(choice => choice.Size);
+		var other = ScreenSizes.For(
+			shadowbringers, modes, [], ScreenMode.Windowed, desktop).Select(choice => choice.Size);
+
+		Assert.DoesNotContain(new ScreenSize(3840, 2160), windowed);
+		Assert.Contains(new ScreenSize(3840, 2160), fullScreen);
+		Assert.Contains(new ScreenSize(3840, 2160), other);
 	}
 
 	/// <summary>One card's record, each monitor with two display modes, one repeated.</summary>
@@ -80,7 +106,12 @@ public class GraphicsAdaptersTests
 		{
 			writer.Write("MONI"u8);
 			writer.Write(Field($@"\\.\DISPLAY{monitor}", 64));
-			writer.Write(new byte[24 + 8 + (profile.Id == "evercold" ? 8 : 0)]);
+			writer.Write(new byte[24 + 8]);
+			if (profile.Id == "evercold")
+			{
+				Write(writer, 1920, 1080);
+			}
+
 			writer.Write("RESO"u8);
 			writer.Write(3u);
 			foreach (var (width, height) in new[] { (800u, 600u), (1920u, 1080u), (1920u, 1080u) })

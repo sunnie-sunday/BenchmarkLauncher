@@ -26,6 +26,12 @@ internal sealed class Configuration
 	/// </summary>
 	public List<ScreenSize> MonitorModes { get; set; } = [];
 
+	/// <summary>
+	/// The desktop size of the monitor the game uses, when Evercold's helper reports it.
+	/// Null until an Evercold launch.
+	/// </summary>
+	public ScreenSize? MonitorDisplaySize { get; set; }
+
 	/// <summary>The official preset to run with, or null for <see cref="Graphics"/>.</summary>
 	public GraphicsPreset? Preset { get; set; } = GraphicsPreset.HighDesktop;
 

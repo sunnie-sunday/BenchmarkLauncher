@@ -51,6 +51,7 @@ public class LauncherTests
 		var path = config.Combine("settings.json");
 		var saved = new Configuration { Preset = null, AcceptedEulas = ["evercold"] };
 		saved.Graphics["SSAO_DX11"] = 4;
+		saved.MonitorDisplaySize = new ScreenSize(1920, 1080);
 
 		saved.Save(path);
 		var loaded = Configuration.Load(path);
@@ -60,6 +61,7 @@ public class LauncherTests
 		Assert.Null(loaded.Preset);
 		Assert.Equal(4, loaded.Graphics["SSAO_DX11"]);
 		Assert.Equal(["evercold"], loaded.AcceptedEulas);
+		Assert.Equal(new ScreenSize(1920, 1080), loaded.MonitorDisplaySize);
 		Assert.Equal(GraphicsPreset.HighDesktop, reset.Preset);
 		Assert.True(File.Exists(path + ".broken"));
 	}

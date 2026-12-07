@@ -41,14 +41,24 @@ internal static class ScreenSizes
 
 	/// <summary>
 	/// The monitor's display modes from 1024 × 768 up, the benchmark's official sizes first,
-	/// each group in the monitor's order. Without modes (the monitor is detected on the
-	/// first launch), the benchmark's own table of sizes and the desktop's resolutions,
-	/// which are always among the monitor's modes, each group from the smallest.
+	/// each group in the monitor's order. Evercold's launcher also hides, in windowed and
+	/// borderless modes, the sizes larger than the desktop; the other launchers show every
+	/// mode. Without modes (the monitor is detected on the first launch), the benchmark's own
+	/// table of sizes and the desktop's resolutions, which are always among the monitor's
+	/// modes, each group from the smallest.
 	/// </summary>
+	/// <param name="screenMode">
+	/// The chosen screen mode; Evercold filters in windowed and borderless modes.
+	/// </param>
+	/// <param name="displaySize">
+	/// The monitor's desktop size from Evercold's helper, or null before the first launch.
+	/// </param>
 	public static IReadOnlyList<ResolutionChoice> For(
 		BenchmarkProfile profile,
 		IReadOnlyList<ScreenSize> monitorModes,
-		IReadOnlyList<ScreenSize> desktopSizes)
+		IReadOnlyList<ScreenSize> desktopSizes,
+		ScreenMode screenMode,
+		ScreenSize? displaySize)
 	{
 		var official = Official(profile);
 		IEnumerable<ScreenSize> sizes = monitorModes;
@@ -56,6 +66,15 @@ internal static class ScreenSizes
 		{
 			ScreenSize[] table = [.. official, .. Unofficial(profile), .. desktopSizes];
 			sizes = table.OrderBy(size => size.Width).ThenBy(size => size.Height);
+		}
+
+		// Only Evercold's launcher hides sizes larger than the desktop, and only when not
+		// full screen. Before the helper has run, the user's primary screen stands in.
+		var limit = displaySize ?? desktopSizes.FirstOrDefault();
+		if (profile.Id == "evercold" && screenMode != ScreenMode.FullScreen
+			&& limit.Width > 0 && limit.Height > 0)
+		{
+			sizes = sizes.Where(size => size.Width <= limit.Width && size.Height <= limit.Height);
 		}
 
 		return

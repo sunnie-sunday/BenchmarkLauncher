@@ -212,7 +212,7 @@ through DXVK as the game does and writes them to `data/DxgiDesc.dat`
   video, dedicated system and shared system memory (3 × u64, bytes), the LUID (2 × u32),
   from Dawntrail a DLSS flag and padding (2 × u32), and the number of monitors (u32).
 - For each monitor, `MONI`, its device name (32 UTF-16 characters), desktop rectangle,
-  attached flag and rotation (6 × u32), monitor handle (u64), in Evercold the display size
+  attached flag and rotation (6 × u32), monitor handle (u64), in Evercold the desktop size
   (2 × u32), then `RESO`, the number of display modes (u32) and each mode (7 × u32: width,
   height, refresh rate numerator and denominator, format, scanline order, scaling).
 
@@ -243,9 +243,13 @@ Before the first launch, when no monitor has been detected yet, it offers the be
 table and the resolutions of the user's screens, which are always among the monitor's
 modes. The resolution the user picked is kept as a preference: a benchmark that doesn't
 offer it selects the nearest in pixels, as the official launchers do, without replacing
-it. They also hide, in windowed and
-borderless modes, the sizes larger than the desktop; the monitor's modes already stop
-there.
+it.
+
+Only Evercold's launcher hides, in windowed and borderless modes, the sizes larger than
+the desktop (`IsEnableAtWinAndVFS`); the other three show every mode in every screen mode.
+Evercold's helper reports the desktop size in each `MONI` record, which Benchmark Launcher
+saves with the monitor's modes and uses for that filter. DXGI lists every mode the monitor
+supports, so a 4K monitor on a 1080p desktop would otherwise offer 4K.
 
 ### `[SCORE]`: the result
 

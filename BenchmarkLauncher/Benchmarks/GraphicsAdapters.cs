@@ -10,7 +10,12 @@ namespace BenchmarkLauncher.Benchmarks;
 
 /// <summary>A monitor and the display modes it offers, without duplicates.</summary>
 /// <param name="Name">Its device name, e.g. <c>\\.\DISPLAY1</c>.</param>
-internal sealed record DisplayMonitor(string Name, IReadOnlyList<ScreenSize> Modes);
+/// <param name="Modes">Its display modes, without duplicates.</param>
+/// <param name="DisplaySize">
+/// Its desktop size, when the benchmark's helper reports it (Evercold only).
+/// </param>
+internal sealed record DisplayMonitor(
+	string Name, IReadOnlyList<ScreenSize> Modes, ScreenSize? DisplaySize = null);
 
 /// <summary>A graphics card as DirectX reports it in the Wine prefix, with its monitors.</summary>
 /// <param name="DedicatedVideoMemory">Its own memory (VRAM), in bytes.</param>
@@ -93,7 +98,7 @@ internal static class GraphicsAdapters
 	/// <summary>
 	/// Reads the helper's file: a <c>DXGI</c> header, then for each card an <c>ADAP</c>
 	/// record with its DXGI description, its <c>MONI</c> monitors and their <c>RESO</c>
-	/// display modes. Dawntrail added a DLSS flag to each card and Evercold the display size
+	/// display modes. Dawntrail added a DLSS flag to each card and Evercold the desktop size
 	/// to each monitor (see <c>docs/ARCHITECTURE.md</c>).
 	/// </summary>
 	internal static IReadOnlyList<GraphicsAdapter> Parse(Stream stream, BenchmarkProfile profile)
@@ -128,8 +133,15 @@ internal static class GraphicsAdapters
 			{
 				Expect(reader, "MONI");
 				var monitorName = Text(reader.ReadBytes(64));
-				// Desktop rectangle, attached, rotation, monitor handle, display size
-				Skip(reader, 24 + 8 + (hasDisplaySize ? 8 : 0));
+				// Desktop rectangle, attached, rotation and monitor handle
+				Skip(reader, 24 + 8);
+				ScreenSize? displaySize = null;
+				if (hasDisplaySize)
+				{
+					displaySize = new ScreenSize(
+						(int)reader.ReadUInt32(), (int)reader.ReadUInt32());
+				}
+
 				Expect(reader, "RESO");
 				var modes = new List<ScreenSize>();
 				var modeCount = reader.ReadUInt32();
@@ -143,7 +155,7 @@ internal static class GraphicsAdapters
 					}
 				}
 
-				monitors.Add(new DisplayMonitor(monitorName, modes));
+				monitors.Add(new DisplayMonitor(monitorName, modes, displaySize));
 			}
 
 			adapters.Add(new GraphicsAdapter(name, vendor, device, videoMemory, monitors));

@@ -379,6 +379,12 @@ internal sealed partial class MainViewModel : ObservableObject
 		}
 	}
 
+	/// <summary>Evercold hides modes larger than the desktop when not full screen.</summary>
+	partial void OnSelectedScreenModeChanged(Labeled<ScreenMode> value)
+	{
+		BuildResolutions();
+	}
+
 	/// <summary>
 	/// The resolutions of the user's screens, offered until a launch detects the monitor's
 	/// display modes, which include them.
@@ -402,7 +408,8 @@ internal sealed partial class MainViewModel : ObservableObject
 
 		var chosen = preferredResolution;
 		var choices = ScreenSizes.For(
-			SelectedBenchmark.Source.Profile, configuration.MonitorModes, desktopSizes);
+			SelectedBenchmark.Source.Profile, configuration.MonitorModes, desktopSizes,
+			SelectedScreenMode.Value, configuration.MonitorDisplaySize);
 		buildingResolutions = true;
 		try
 		{
@@ -597,6 +604,11 @@ internal sealed partial class MainViewModel : ObservableObject
 		if (adapter is not null)
 		{
 			configuration.MonitorModes = [.. adapter.Monitors[0].Modes];
+			if (adapter.Monitors[0].DisplaySize is { } displaySize)
+			{
+				configuration.MonitorDisplaySize = displaySize;
+			}
+
 			BuildResolutions();
 			SaveConfiguration();
 		}

@@ -30,9 +30,11 @@ public partial class MainWindow : Window
 		base.OnOpened(e);
 		if (ViewModel is { } viewModel)
 		{
-			// In physical pixels, as the game counts them
-			viewModel.SetDesktopSizes(Screens.All.Select(
-				screen => new ScreenSize(screen.Bounds.Width, screen.Bounds.Height)));
+			// In physical pixels, as the game counts them; the primary screen first, for the
+			// first-launch resolution filter
+			viewModel.SetDesktopSizes(Screens.All
+				.OrderByDescending(screen => screen == Screens.Primary)
+				.Select(screen => new ScreenSize(screen.Bounds.Width, screen.Bounds.Height)));
 			await viewModel.InitializeAsync();
 		}
 	}
