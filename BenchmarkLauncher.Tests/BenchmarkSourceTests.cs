@@ -144,6 +144,10 @@ public class BenchmarkSourceTests
 		var oldCopy = await cache.ExtractAsync(
 			BenchmarkSource.TryOpen(zip)!, cancellationToken: cancellationToken);
 
+		var before = BenchmarkScanner.Scan([temp.Path], cache);
+		Assert.Single(before);
+		Assert.Equal(BenchmarkSourceKind.Zip, before[0].Kind);
+
 		temp.CreateBenchmarkZip("dt.zip", "ffxiv-dawntrail-bench.exe", "", "v11.txt");
 		var sources = BenchmarkScanner.Scan([temp.Path], cache);
 

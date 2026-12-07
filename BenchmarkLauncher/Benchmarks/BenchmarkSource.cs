@@ -15,7 +15,7 @@ internal enum BenchmarkSourceKind
 
 	/// <summary>
 	/// A copy in the cache whose zip was not found (deleted, moved, or replaced by another
-	/// version): still launchable, and removable to free its space.
+	/// version): normally still launchable, and removable to free its space.
 	/// </summary>
 	Extracted,
 }

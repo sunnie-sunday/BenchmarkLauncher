@@ -68,13 +68,14 @@ public class ArgumentBuilderTests
 			values.TryAdd(key, value);
 		}
 
-		// Evercold's values for shared keys are kept, so its SSAO is out of range here
-		Assert.Throws<ArgumentException>(() =>
+		// Shared keys keep Evercold's values; anti-aliasing is also out of range here, so
+		// set it valid to isolate the SSAO range check
+		values["AntiAliasing_DX11"] = 1;
+		var exception = Assert.Throws<ArgumentException>(() =>
 			ArgumentBuilder.Build(graphics, new LaunchOptions(), values));
+		Assert.Contains("SSAO_DX11", exception.Message);
 
 		values["SSAO_DX11"] = 4;
-		values["AntiAliasing_DX11"] = 1;
-		values["ShadowSoftShadowType_DX11"] = 1;
 		var arguments = ArgumentBuilder.Build(graphics, new LaunchOptions(), values);
 
 		Assert.DoesNotContain(arguments, argument => argument.StartsWith("SYS.Region="));

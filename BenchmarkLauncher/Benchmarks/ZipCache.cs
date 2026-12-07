@@ -90,8 +90,9 @@ internal sealed class ZipCache(string root)
 	}
 
 	/// <summary>
-	/// Every complete copy in the cache, as <see cref="BenchmarkSourceKind.Extracted"/>
-	/// sources. The scanner keeps the ones whose zip it did not find.
+	/// Every copy in the cache with a marker, as <see cref="BenchmarkSourceKind.Extracted"/>
+	/// sources. The scanner keeps the ones whose zip it did not find, and
+	/// <see cref="GetState"/> decides whether a copy is complete.
 	/// </summary>
 	public IEnumerable<BenchmarkSource> EnumerateExtracted()
 	{
