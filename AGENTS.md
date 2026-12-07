@@ -1,7 +1,7 @@
 # Benchmark Launcher
 
 Minimal Linux launcher (C#, .NET 10, Avalonia) for the FINAL FANTASY XIV benchmarks,
-from Heavensward to Evercold. It extracts a benchmark zip once into a cache, then runs
+from Shadowbringers to Evercold. It extracts a benchmark zip once into a cache, then runs
 `game/ffxiv_dx11.exe` directly through its own Wine prefix with DXVK, and reads the score
 the game writes to `ffxivbenchmarklauncher.ini`. No authentication, patching or Dalamud.
 
@@ -22,7 +22,8 @@ the game writes to `ffxivbenchmarklauncher.ini`. No authentication, patching or 
 ## Layout
 
 - `Benchmarks/`: the benchmark catalog, zip/folder detection and the extraction cache.
-- `Settings/`: graphics settings, presets and the `SYS.*` argument builder.
+- `Settings/`: each benchmark's graphics settings and official presets
+  (`GraphicsCatalog`), and the `SYS.*` argument builder.
 - `Results/`: `ffxivbenchmarklauncher.ini` reading/writing and the run history.
 - `Wine/`: Wine/DXVK releases, downloads, prefix and process runner, ported from
   XIVLauncher.Core (GPLv3) with attribution headers.
@@ -48,6 +49,10 @@ the game writes to `ffxivbenchmarklauncher.ini`. No authentication, patching or 
   an attribution header naming the upstream file.
 - `.repos/ffxiv-benchmark-launcher` has no license: use it for facts only (argument keys,
   value mappings), never copy its code.
+- The official benchmark launchers may be decompiled locally (ILSpy) for interoperability
+  facts only: argument names, option values, presets, ini keys and option labels. Never
+  commit decompiled code or data, and record where each fact came from in
+  `docs/ARCHITECTURE.md`.
 - Never commit or bundle proprietary benchmark files, Wine or DXVK builds.
 
 **Filesystem**

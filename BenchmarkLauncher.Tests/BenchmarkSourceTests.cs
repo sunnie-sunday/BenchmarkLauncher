@@ -11,7 +11,7 @@ public class BenchmarkSourceTests
 	public void CatalogHasEveryBenchmarkOnce()
 	{
 		Assert.Equal(
-			["heavensward", "stormblood", "shadowbringers", "endwalker", "dawntrail", "evercold"],
+			["shadowbringers", "endwalker", "dawntrail", "evercold"],
 			BenchmarkCatalog.All.Select(profile => profile.Id));
 		Assert.Equal(
 			BenchmarkCatalog.All.Count,
@@ -47,11 +47,11 @@ public class BenchmarkSourceTests
 	public void RecognizesAZipRepackedInsideOneFolder()
 	{
 		using var temp = new TempDirectory();
-		var zip = temp.CreateBenchmarkZip("hw.zip", "ffxiv-heavensward-bench.exe", "bench/");
+		var zip = temp.CreateBenchmarkZip("ew.zip", "ffxiv-endwalker-bench.exe", "bench/");
 
 		var source = BenchmarkSource.TryOpen(zip);
 
-		Assert.Equal("heavensward", source?.Profile.Id);
+		Assert.Equal("endwalker", source?.Profile.Id);
 		Assert.Equal("bench/", source?.EntryPrefix);
 	}
 
@@ -76,15 +76,15 @@ public class BenchmarkSourceTests
 	public void RecognizesAnExtractedFolder()
 	{
 		using var temp = new TempDirectory();
-		var root = Directory.CreateDirectory(temp.Combine("ffxiv-stormblood-bench")).FullName;
+		var root = Directory.CreateDirectory(temp.Combine("ffxiv-shadowbringers-bench")).FullName;
 		Directory.CreateDirectory(Path.Combine(root, "game"));
-		File.WriteAllText(Path.Combine(root, "ffxiv-stormblood-bench.exe"), "");
+		File.WriteAllText(Path.Combine(root, "ffxiv-shadowbringers-bench.exe"), "");
 		File.WriteAllText(Path.Combine(root, "game", "ffxiv_dx11.exe"), "");
 
 		var source = BenchmarkSource.TryOpen(root);
 
 		Assert.Equal(BenchmarkSourceKind.Folder, source?.Kind);
-		Assert.Equal("stormblood", source?.Profile.Id);
+		Assert.Equal("shadowbringers", source?.Profile.Id);
 	}
 
 	[Fact]
@@ -167,11 +167,11 @@ public class BenchmarkSourceTests
 	{
 		using var temp = new TempDirectory();
 		temp.CreateBenchmarkZip("b.zip", "ffxiv-evercold-bench.exe");
-		temp.CreateBenchmarkZip("a.zip", "ffxiv-heavensward-bench.exe");
+		temp.CreateBenchmarkZip("a.zip", "ffxiv-shadowbringers-bench.exe");
 		temp.CreateZip("unrelated.zip", "readme.txt");
 
 		var sources = BenchmarkScanner.Scan([temp.Path, temp.Path, temp.Combine("missing")]);
 
-		Assert.Equal(["heavensward", "evercold"], sources.Select(source => source.Profile.Id));
+		Assert.Equal(["shadowbringers", "evercold"], sources.Select(source => source.Profile.Id));
 	}
 }

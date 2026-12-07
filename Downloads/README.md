@@ -11,8 +11,6 @@ Supported benchmarks, by their original zip names:
 
 | Benchmark     | Zip                                 |
 |---------------|-------------------------------------|
-| Heavensward   | `ffxiv-heavensward-bench.zip`       |
-| Stormblood    | `ffxiv-stormblood-bench.zip`        |
 | Shadowbringers| `ffxiv-shadowbringers-bench.zip`    |
 | Endwalker     | `ffxiv-endwalker-bench.zip`         |
 | Dawntrail     | `ffxiv-dawntrail-bench_v11.zip`     |

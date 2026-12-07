@@ -30,6 +30,9 @@ internal sealed class AppPaths
 	/// <summary>Extracted benchmarks, one folder per zip.</summary>
 	public string BenchmarksDirectory => Path.Combine(DataDirectory, "benchmarks");
 
+	/// <summary>Score history of every run.</summary>
+	public string ResultsFile => Path.Combine(DataDirectory, "results.json");
+
 	/// <summary>
 	/// Folders scanned for benchmark zips: a <c>Downloads</c> folder shipped next to the
 	/// launcher (or above it, when run from a repository build), then the user's XDG

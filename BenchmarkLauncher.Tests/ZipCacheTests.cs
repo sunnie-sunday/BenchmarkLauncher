@@ -46,12 +46,12 @@ public sealed class ZipCacheTests : IDisposable
 	public async Task StripsTheFolderOfARepackedZip()
 	{
 		var source = Open(
-			temp.CreateBenchmarkZip("sb.zip", "ffxiv-stormblood-bench.exe", "bench/"));
+			temp.CreateBenchmarkZip("shb.zip", "ffxiv-shadowbringers-bench.exe", "bench/"));
 
 		var path = await cache.ExtractAsync(
 			source, cancellationToken: TestContext.Current.CancellationToken);
 
-		Assert.True(File.Exists(Path.Combine(path, "ffxiv-stormblood-bench.exe")));
+		Assert.True(File.Exists(Path.Combine(path, "ffxiv-shadowbringers-bench.exe")));
 		Assert.False(Directory.Exists(Path.Combine(path, "bench")));
 	}
 
@@ -137,7 +137,7 @@ public sealed class ZipCacheTests : IDisposable
 	[Fact]
 	public async Task CancellingLeavesNothingBehind()
 	{
-		var source = Open(temp.CreateBenchmarkZip("hw.zip", "ffxiv-heavensward-bench.exe"));
+		var source = Open(temp.CreateBenchmarkZip("ew.zip", "ffxiv-endwalker-bench.exe"));
 		using var cancellation = new CancellationTokenSource();
 		await cancellation.CancelAsync();
 
@@ -151,7 +151,7 @@ public sealed class ZipCacheTests : IDisposable
 	[Fact]
 	public async Task CancellingBeforeStartingKeepsThePreviousCopy()
 	{
-		var source = Open(temp.CreateBenchmarkZip("hw.zip", "ffxiv-heavensward-bench.exe"));
+		var source = Open(temp.CreateBenchmarkZip("ew.zip", "ffxiv-endwalker-bench.exe"));
 		var path = await cache.ExtractAsync(
 			source, cancellationToken: TestContext.Current.CancellationToken);
 
@@ -168,7 +168,7 @@ public sealed class ZipCacheTests : IDisposable
 	[Fact]
 	public async Task GetStateRequiresTheGameExecutable()
 	{
-		var source = Open(temp.CreateBenchmarkZip("hw.zip", "ffxiv-heavensward-bench.exe"));
+		var source = Open(temp.CreateBenchmarkZip("ew.zip", "ffxiv-endwalker-bench.exe"));
 		var path = await cache.ExtractAsync(
 			source, cancellationToken: TestContext.Current.CancellationToken);
 

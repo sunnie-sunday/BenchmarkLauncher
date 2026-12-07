@@ -14,7 +14,10 @@ internal sealed record BenchmarkProfile(
 	string LauncherExe,
 	int Year);
 
-/// <summary>The benchmarks this launcher supports, from Heavensward to Evercold.</summary>
+/// <summary>
+/// The benchmarks this launcher supports, from Shadowbringers to Evercold: the ones whose
+/// official launcher documents its settings (see <c>docs/ARCHITECTURE.md</c>).
+/// </summary>
 internal static class BenchmarkCatalog
 {
 	/// <summary>Game executable, relative to the benchmark root. DX11 for every release.</summary>
@@ -22,8 +25,6 @@ internal static class BenchmarkCatalog
 
 	public static IReadOnlyList<BenchmarkProfile> All { get; } =
 	[
-		new("heavensward", "Heavensward", "ffxiv-heavensward-bench.exe", 2015),
-		new("stormblood", "Stormblood", "ffxiv-stormblood-bench.exe", 2017),
 		new("shadowbringers", "Shadowbringers", "ffxiv-shadowbringers-bench.exe", 2019),
 		new("endwalker", "Endwalker", "ffxiv-endwalker-bench.exe", 2021),
 		new("dawntrail", "Dawntrail", "ffxiv-dawntrail-bench.exe", 2024),

@@ -1,0 +1,101 @@
+# Architecture
+
+How Benchmark Launcher runs the official FINAL FANTASY XIV benchmarks, and where each fact
+it relies on comes from.
+
+## Supported benchmarks
+
+Shadowbringers, Endwalker, Dawntrail and Evercold. Their official launchers are .NET
+assemblies, so their settings, option ranges and presets could be read exactly (see
+[Sources](#sources)). Heavensward and Stormblood are not supported: their launchers are
+native code, so their settings could only be guessed.
+
+## Launch flow
+
+1. **Find** a benchmark: a zip or an extracted folder holding a known
+   `ffxiv-<name>-bench.exe` and `game/ffxiv_dx11.exe` (`Benchmarks/BenchmarkSource.cs`).
+2. **Extract** a zip once into `$XDG_DATA_HOME/BenchmarkLauncher/benchmarks/<id>-<size>/`
+   (`Benchmarks/ZipCache.cs`). The game reads its data files at random offsets, which a
+   compressed zip can't serve quickly.
+3. **Clear** the previous `[SCORE]` from `ffxivbenchmarklauncher.ini`
+   (`Results/BenchIni.cs`).
+4. **Run** `game/ffxiv_dx11.exe` with the benchmark root as working directory and the
+   arguments below. The official launcher is never started.
+5. **Read** the `[SCORE]` section the game wrote back, and append the run to
+   `$XDG_DATA_HOME/BenchmarkLauncher/results.json` (`Results/ResultHistory.cs`).
+
+## Game arguments
+
+Every official launcher starts the game with space-separated `SYS.<Key>=<value>` arguments,
+built by `Settings/ArgumentBuilder.cs` in this order:
+
+| Argument | Value |
+|----------|-------|
+| `SYS.Language` | 0 Japanese, 1 English, 2 German, 3 French |
+| `SYS.Region` | Dawntrail onwards only: 1 Japan, 2 North America, 3 Europe, paired with the language |
+| `SYS.Fps` | 1 in the character creator (and the official looped mode), otherwise 0 |
+| `SYS.ScreenMode` | 0 windowed, 1 full screen, 2 borderless |
+| `SYS.ScreenWidth`, `SYS.ScreenHeight` | the resolution |
+| `SYS.FullScreenWidth`, `SYS.FullScreenHeight` | the same resolution again |
+| `SYS.Gamma` | 50, the official launchers' default |
+| graphics settings | every key of the benchmark's table in `Settings/GraphicsCatalog.cs` |
+| `SYS.UiAssetType=1` | Evercold only, always passed by its launcher |
+| `Bench.CharacterCreation=1` | character creator only |
+
+The official launchers also pass sound volumes and mutes, the graphics adapter name
+(`SYS.MainAdapter`) and, optionally, `Bench.ScaleUI`. Benchmark Launcher leaves them out, so
+the game uses its defaults and its default adapter.
+
+## Graphics settings per benchmark
+
+`Settings/GraphicsCatalog.cs` holds each benchmark's settings, option values and the five
+official presets (Maximum, High Desktop, High Laptop, Standard Desktop, Standard Laptop),
+copied from each official launcher's tables. Larger values mean higher quality, except the
+LOD settings (`LodType_DX11`, `ShadowLOD_DX11`, `ShadowBgLOD`), where 1 means simplified
+models.
+
+How they differ:
+
+| | Shadowbringers, Endwalker | Dawntrail | Evercold |
+|---|---|---|---|
+| Upscaling, resolution scale, dynamic resolution | – | yes | yes |
+| `TextureRezoType`, `GrassEnableDynamicInterference`, `ShadowBgLOD`, `ShadowLightValidType` | – | yes | yes |
+| `OcclusionCulling_DX11`, `WaterWet_DX11` | yes | – | – |
+| `TextureFilterQuality_DX11` | yes | yes | – |
+| `CloudQuality` | – | – | yes |
+| `AntiAliasing_DX11` | 0 Off, 1 FXAA | adds 2 TSCMAA + Camera Jitter, 3 TSCMAA | same as Dawntrail |
+| `SSAO_DX11` | 0 Off to 4 HBAO+: Quality | adds 5 GTAO: Standard, 6 GTAO: Quality | same as Dawntrail |
+| `ShadowSoftShadowType_DX11` | 0 Weak, 1 Strong | adds 2 Strongest | same as Dawntrail |
+| `Glare_DX11` | 0 Off to 2 Normal | 0 Off to 2 Normal | 1 Low or 2 Normal |
+
+Shadowbringers and Endwalker share the same launcher code and tables. In their launcher's
+own settings file, `ParallaxOcclusion_DX11` is stored as `Parallax_DX11`,
+`Tessellation_DX11` as `WaterTess_DX11` and `WaterWet_DX11` as `WaterWetness_DX11`; the game
+arguments use the names above.
+
+## `ffxivbenchmarklauncher.ini`
+
+A Windows profile file at the benchmark root, shared by the official launcher (`[EVN]`
+settings, `[GUI]`, `[STATUS]`) and the game, which writes `[SCORE]` at the end of a full
+run:
+
+- `SCORE`: the score, an integer.
+- `SCORE_FPSAVERAGE`: the average frame rate, a decimal number.
+- `SCORE_<Setting>`, `SCORE_SCREENWIDTH`, `SCORE_SCREENHEIGHT`, `SCORE_SCREENMODE`: the
+  settings the run used.
+- `SCORE_TIMEYEAR` to `SCORE_TIMESECOND`: when the run finished.
+
+Loading times are not in the ini: the official launchers read them from binary files in
+`data/`, which Benchmark Launcher doesn't use yet.
+
+## Sources
+
+- The official launchers of the four supported benchmarks (`ffxiv-<name>-bench.exe`),
+  decompiled locally with ILSpy for interoperability. Only facts were taken: argument
+  names, option values and ranges, preset values, ini sections and keys, and the English
+  option labels from their string tables. No decompiled code or data is in this
+  repository.
+- `game/ffxiv_dx11.exe` of each benchmark: the `SCORE_*` keys it writes.
+- [ffxiv-benchmark-launcher](https://github.com/doitsujin/ffxiv-benchmark-launcher), a
+  Python launcher for Dawntrail: confirmed launching the game directly and reading the
+  score from the ini. It has no license, so none of its code is used.
