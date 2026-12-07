@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Version>0.1.0</Version>
+		<Authors>Sunnie Sunday</Authors>
+		<Product>Benchmark Launcher</Product>
+		<Description>Minimal Linux launcher for the FINAL FANTASY XIV benchmarks.</Description>
+		<RepositoryUrl>https://github.com/sunnie-sunday/BenchmarkLauncher</RepositoryUrl>
+		<OutputType>WinExe</OutputType>
+		<!-- Linux only: runs the Windows benchmarks through Wine -->
+		<RuntimeIdentifier>linux-x64</RuntimeIdentifier>
+		<SelfContained>false</SelfContained>
+		<AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+		<!-- Publish as one executable (self-contained is chosen on the command line); set here so
+		     restore always pulls the single-file analyzer and the lock file stays the same -->
+		<PublishSingleFile>true</PublishSingleFile>
+		<IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+		<AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Avalonia" Version="12.2.1" />
+		<PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
+		<PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1" />
+		<PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.1" />
+		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="BenchmarkLauncher.Tests" />
+	</ItemGroup>
+</Project>

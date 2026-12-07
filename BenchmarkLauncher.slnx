@@ -1,0 +1,4 @@
+<Solution>
+	<Project Path="BenchmarkLauncher/BenchmarkLauncher.csproj" />
+	<Project Path="BenchmarkLauncher.Tests/BenchmarkLauncher.Tests.csproj" />
+</Solution>

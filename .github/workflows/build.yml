@@ -1,0 +1,68 @@
+name: Build
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Install .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
+
+      - name: Restore
+        run: dotnet restore --locked-mode
+
+      - name: Build
+        run: dotnet build --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test --configuration Release --no-build
+
+      - name: Check for debug symbols
+        run: |
+          if find . -name '*.pdb' | grep .; then
+            echo "::error::Debug symbols found in the build output"
+            exit 1
+          fi
+
+      - name: Publish
+        run: >
+          dotnet publish BenchmarkLauncher/BenchmarkLauncher.csproj
+          --configuration Release
+          --self-contained
+          -p:RestoreLockedMode=true
+          -p:EnableCompressionInSingleFile=true
+          --output publish/BenchmarkLauncher
+
+      - name: Package
+        run: |
+          cp LICENSE publish/BenchmarkLauncher/
+          mkdir -p publish/BenchmarkLauncher/Downloads
+          cp Downloads/README.md publish/BenchmarkLauncher/Downloads/
+          if find publish -name '*.pdb' | grep .; then
+            echo "::error::Debug symbols found in the published output"
+            exit 1
+          fi
+          # A tarball keeps the executable bit, which artifact zips drop
+          tar -C publish -czf BenchmarkLauncher-linux-x64.tar.gz BenchmarkLauncher
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BenchmarkLauncher-linux-x64
+          path: BenchmarkLauncher-linux-x64.tar.gz
+          if-no-files-found: error
+          retention-days: 7

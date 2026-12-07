@@ -1,0 +1,12 @@
+# .NET
+.vs/
+obj/
+bin/
+*.user
+
+# Local references (not ours to distribute)
+.repos/
+
+# Benchmark zips are proprietary: keep the folder, never its contents
+Downloads/*
+!Downloads/README.md
