@@ -29,6 +29,7 @@ internal sealed partial class MainViewModel : ObservableObject
 	private readonly ZipCache cache;
 	private readonly ResultHistory history;
 	private CancellationTokenSource? operation;
+	private Task? currentOperation;
 	private TaskCompletionSource<bool>? eulaDecision;
 	// The resolution last picked by the user, kept when a benchmark can't offer it
 	private ScreenSize preferredResolution;
@@ -236,11 +237,26 @@ internal sealed partial class MainViewModel : ObservableObject
 		return RunExclusiveAsync(ScanAsync);
 	}
 
-	/// <summary>Stops what is running and saves the settings, when the window closes.</summary>
-	public void Shutdown()
+	/// <summary>
+	/// Stops what is running, waits for it to clean up (a cancelled run kills the Wine
+	/// prefix), then saves the settings. Called before the window closes.
+	/// </summary>
+	public async Task ShutdownAsync()
 	{
 		eulaDecision?.TrySetResult(false);
 		operation?.Cancel();
+		if (currentOperation is { } task)
+		{
+			try
+			{
+				await task;
+			}
+			catch (Exception)
+			{
+				// RunExclusiveAsync reports the failure; the window still closes
+			}
+		}
+
 		SaveConfiguration();
 	}
 
@@ -679,7 +695,8 @@ internal sealed partial class MainViewModel : ObservableObject
 		Status = "";
 		try
 		{
-			await action(cancellation.Token);
+			currentOperation = action(cancellation.Token);
+			await currentOperation;
 		}
 		catch (OperationCanceledException)
 		{
@@ -695,6 +712,7 @@ internal sealed partial class MainViewModel : ObservableObject
 			HideProgress();
 			IsBusy = false;
 			operation = null;
+			currentOperation = null;
 		}
 	}
 

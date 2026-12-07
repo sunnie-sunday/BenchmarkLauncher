@@ -22,6 +22,9 @@ public partial class MainWindow : Window
 
 	private MainViewModel? ViewModel => DataContext as MainViewModel;
 
+	private bool closing;
+	private bool readyToClose;
+
 	protected override async void OnOpened(EventArgs e)
 	{
 		base.OnOpened(e);
@@ -34,10 +37,36 @@ public partial class MainWindow : Window
 		}
 	}
 
-	protected override void OnClosing(WindowClosingEventArgs e)
+	protected override async void OnClosing(WindowClosingEventArgs e)
 	{
-		ViewModel?.Shutdown();
-		base.OnClosing(e);
+		if (readyToClose || ViewModel is null)
+		{
+			base.OnClosing(e);
+			return;
+		}
+
+		// Keep the window open while the run is cancelled: wineserver -k must finish,
+		// or the game outlives the launcher
+		e.Cancel = true;
+		if (closing)
+		{
+			return;
+		}
+
+		closing = true;
+		try
+		{
+			await ViewModel.ShutdownAsync();
+		}
+		catch (Exception)
+		{
+			// The view model reports failures in the status line; still close
+		}
+		finally
+		{
+			readyToClose = true;
+			Close();
+		}
 	}
 
 	private async void OnAddFolderClick(object? sender, RoutedEventArgs e)
