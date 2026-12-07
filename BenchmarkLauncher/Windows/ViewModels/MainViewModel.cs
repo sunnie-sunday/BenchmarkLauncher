@@ -122,6 +122,7 @@ internal sealed partial class MainViewModel : ObservableObject
 	[NotifyCanExecuteChangedFor(nameof(LaunchCommand))]
 	[NotifyCanExecuteChangedFor(nameof(CharacterCreatorCommand))]
 	[NotifyCanExecuteChangedFor(nameof(RemoveCopyCommand))]
+	[NotifyCanExecuteChangedFor(nameof(ExtractCopyCommand))]
 	public partial BenchmarkItemViewModel? SelectedBenchmark { get; set; }
 
 	[ObservableProperty]
@@ -179,6 +180,7 @@ internal sealed partial class MainViewModel : ObservableObject
 	[NotifyCanExecuteChangedFor(nameof(LaunchCommand))]
 	[NotifyCanExecuteChangedFor(nameof(CharacterCreatorCommand))]
 	[NotifyCanExecuteChangedFor(nameof(RemoveCopyCommand))]
+	[NotifyCanExecuteChangedFor(nameof(ExtractCopyCommand))]
 	[NotifyCanExecuteChangedFor(nameof(RescanCommand))]
 	[NotifyCanExecuteChangedFor(nameof(ResetPrefixCommand))]
 	[NotifyCanExecuteChangedFor(nameof(CancelCommand))]
@@ -284,7 +286,27 @@ internal sealed partial class MainViewModel : ObservableObject
 
 	private bool CanRemoveCopy()
 	{
-		return IsIdle && SelectedBenchmark is { HasCopy: true };
+		return IsIdle && SelectedBenchmark is { CanRemove: true };
+	}
+
+	/// <summary>
+	/// Extracts the selected zip ahead of its first launch, which would otherwise do it.
+	/// The license agreement is still shown on launch.
+	/// </summary>
+	[RelayCommand(CanExecute = nameof(CanExtractCopy))]
+	private Task ExtractCopyAsync()
+	{
+		return RunExclusiveAsync(async token =>
+		{
+			var item = SelectedBenchmark!;
+			await ExtractAsync(item, token);
+			Status = $"Extracted {item.Source.Name}: ready to launch.";
+		});
+	}
+
+	private bool CanExtractCopy()
+	{
+		return IsIdle && SelectedBenchmark is { CanExtract: true };
 	}
 
 	/// <summary>Deletes the Wine prefix; the next launch creates a fresh one.</summary>
@@ -323,6 +345,7 @@ internal sealed partial class MainViewModel : ObservableObject
 		SelectedTitle = value is null ? "No benchmark selected" : $"{value.Title} benchmark";
 		SelectedDetail = value?.Detail ?? "";
 		RemoveCopyCommand.NotifyCanExecuteChanged();
+		ExtractCopyCommand.NotifyCanExecuteChanged();
 		BuildResolutions();
 		BuildGraphics();
 		ShowHistory();
@@ -588,9 +611,16 @@ internal sealed partial class MainViewModel : ObservableObject
 			Status = $"Extracting {name}: {BenchmarkItemViewModel.Size(update.BytesDone)} of "
 				+ $"{BenchmarkItemViewModel.Size(update.BytesTotal)}";
 		});
-		await cache.ExtractAsync(item.Source, progress, token);
-		item.Refresh(cache);
-		SelectedDetail = item.Detail;
+		try
+		{
+			await cache.ExtractAsync(item.Source, progress, token);
+		}
+		finally
+		{
+			// Also after a cancelled or failed extraction, which removes the partial copy
+			item.Refresh(cache);
+			SelectedDetail = item.Detail;
+		}
 	}
 
 	private void ShowDownload(DownloadProgress update)

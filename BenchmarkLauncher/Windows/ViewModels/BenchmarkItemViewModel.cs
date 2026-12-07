@@ -47,9 +47,21 @@ internal sealed partial class BenchmarkItemViewModel : ObservableObject
 	[ObservableProperty]
 	public partial Bitmap Icon { get; set; }
 
-	/// <summary>Whether there is an extracted copy (complete or not) that can be removed.</summary>
+	/// <summary>Whether there is an extracted copy, complete or not.</summary>
 	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(CanRemove))]
 	public partial bool HasCopy { get; set; }
+
+	/// <summary>
+	/// Whether the zip can be extracted: it has no ready copy. Extracting replaces an
+	/// incomplete one.
+	/// </summary>
+	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(CanRemove))]
+	public partial bool CanExtract { get; set; }
+
+	/// <summary>Whether there is a copy to remove; an incomplete one is extracted again.</summary>
+	public bool CanRemove => HasCopy && !CanExtract;
 
 	/// <summary>
 	/// Reads the copy's state and size, which touches the disk: safe to call off the UI
@@ -60,6 +72,7 @@ internal sealed partial class BenchmarkItemViewModel : ObservableObject
 		var ready = cache.GetState(Source) == CacheState.Ready;
 		var size = Source.Kind == BenchmarkSourceKind.Folder ? 0 : cache.GetSize(Source);
 		HasCopy = size > 0;
+		CanExtract = Source.Kind == BenchmarkSourceKind.Zip && !ready;
 		Detail = Source.Kind switch
 		{
 			BenchmarkSourceKind.Folder => $"{Source.Name}\nfolder",

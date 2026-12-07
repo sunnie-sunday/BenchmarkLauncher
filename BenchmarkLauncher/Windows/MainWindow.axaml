@@ -24,6 +24,20 @@
 		<Style Selector="ComboBox">
 			<Setter Property="HorizontalAlignment" Value="Stretch" />
 		</Style>
+		<!-- Deleting buttons, in the Lodestone's reds; the theme draws the pointer-over and
+		     pressed states on the template's presenter, so they are set there -->
+		<Style Selector="Button.danger">
+			<Setter Property="Background" Value="#B2122D" />
+			<Setter Property="Foreground" Value="White" />
+		</Style>
+		<Style Selector="Button.danger:pointerover /template/ ContentPresenter">
+			<Setter Property="Background" Value="#CC2944" />
+			<Setter Property="Foreground" Value="White" />
+		</Style>
+		<Style Selector="Button.danger:pressed /template/ ContentPresenter">
+			<Setter Property="Background" Value="#A62137" />
+			<Setter Property="Foreground" Value="White" />
+		</Style>
 	</Window.Styles>
 
 	<!-- How each kind of item is shown, picked by its type -->
@@ -126,19 +140,26 @@
 							           FontWeight="SemiBold" />
 							<TextBlock Text="{Binding SelectedDetail}" Classes="hint" />
 						</StackPanel>
+						<!-- Extract a zip, or remove its extracted copy, in the same place -->
+						<Button Grid.Column="1" Content="Extract" Classes="accent" MinWidth="110"
+						        HorizontalContentAlignment="Center" VerticalAlignment="Center"
+						        IsVisible="{Binding SelectedBenchmark.CanExtract,
+						                    FallbackValue=False}"
+						        Command="{Binding ExtractCopyCommand}" />
 						<Button Grid.Column="1" x:Name="RemoveCopyButton"
-						        Content="Remove extracted copy" VerticalAlignment="Center"
-						        IsVisible="{Binding SelectedBenchmark.HasCopy,
+						        Content="Remove extracted copy" Classes="danger"
+						        VerticalAlignment="Center"
+						        IsVisible="{Binding SelectedBenchmark.CanRemove,
 						                    FallbackValue=False}"
 						        IsEnabled="{Binding IsIdle}">
 							<Button.Flyout>
 								<Flyout>
 									<StackPanel Spacing="8" MaxWidth="280">
 										<TextBlock TextWrapping="Wrap">
-											Delete the extracted files? The zip is kept, and
-											is extracted again on its next launch.
+											Delete the extracted files? The zip is kept: extract
+											it again with Extract, or on its next launch.
 										</TextBlock>
-										<Button Content="Delete" Classes="accent"
+										<Button Content="Delete" Classes="danger"
 										        Command="{Binding RemoveCopyCommand}"
 										        Click="OnRemoveCopyConfirmed" />
 									</StackPanel>
