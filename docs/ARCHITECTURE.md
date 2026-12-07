@@ -20,8 +20,9 @@ native code, so their settings could only be guessed.
    (`Benchmarks/ZipCache.cs`). The game reads its data files at random offsets, which a
    compressed zip can't serve quickly.
 4. **Prepare** Wine and DXVK (see [Wine and DXVK](#wine-and-dxvk)).
-5. **Clear** the previous `[SCORE]` from `ffxivbenchmarklauncher.ini`
-   (`Results/BenchIni.cs`).
+5. **Write** the run's settings to the `[EVN]` section of `ffxivbenchmarklauncher.ini`
+   and remove the previous `[SCORE]` (`Results/BenchIni.cs`), as the official launcher
+   does: see [`ffxivbenchmarklauncher.ini`](#ffxivbenchmarklauncherini).
 6. **Run** `game/ffxiv_dx11.exe` with the benchmark root as working directory and the
    arguments below. The official launcher is never started.
 7. **Read** the `[SCORE]` section the game wrote back, and append the run to
@@ -150,16 +151,41 @@ How they differ:
 | `ShadowSoftShadowType_DX11` | 0 Weak, 1 Strong | adds 2 Strongest | same as Dawntrail |
 | `Glare_DX11` | 0 Off to 2 Normal | 0 Off to 2 Normal | 1 Low or 2 Normal |
 
-Shadowbringers and Endwalker share the same launcher code and tables. In their launcher's
-own settings file, `ParallaxOcclusion_DX11` is stored as `Parallax_DX11`,
-`Tessellation_DX11` as `WaterTess_DX11` and `WaterWet_DX11` as `WaterWetness_DX11`; the game
-arguments use the names above.
+Shadowbringers and Endwalker share the same launcher code and tables. Some settings have
+another name in the ini's `[EVN]` section than in the game arguments: see
+[`[EVN]`](#evn-the-settings-read-by-the-game-too).
 
 ## `ffxivbenchmarklauncher.ini`
 
 A Windows profile file at the benchmark root, shared by the official launcher (`[EVN]`
-settings, `[GUI]`, `[STATUS]`) and the game, which writes `[SCORE]` at the end of a full
-run:
+settings, `[GUI]`, `[STATUS]`) and the game. The game creates it with its defaults if it is
+missing.
+
+### `[EVN]`: the settings, read by the game too
+
+The official launcher saves its settings to `[EVN]` as they change, and builds the game's
+arguments from them, so the two always match. In a benchmark run the game **renders with
+the arguments** but takes from `[EVN]` the language of its overlay, the resolution and
+preset the overlay shows, and the settings recorded in `[SCORE]`. Tested with Evercold:
+English 1920×1080 arguments with the default `[EVN]` rendered at 1920×1080, under a
+Japanese "1280X720 最高品質" overlay, and the report said 1280×720. The character creator
+followed the arguments alone. So `ArgumentBuilder.BuildEnvironment` writes the same
+settings to `[EVN]` before every run, leaving the other keys (sound, options) as they are:
+
+| Key | Value |
+|-----|-------|
+| `LAUNGUAGE` (Shadowbringers to Dawntrail), `LANGUAGE` (Evercold) | the `SYS.Language` value |
+| `REGION` | the `SYS.Region` value paired with the language |
+| `SPEC_DX11` | 0 to 4: the presets from Maximum to Standard (Laptop); 8: custom |
+| `SCREENMODE_DX11`, `SCREENWIDTH_DX11`, `SCREENHEIGHT_DX11`, `GAMMA_DX11` | the display arguments |
+| graphics settings | the argument names, except `Parallax_DX11` and `WaterTess_DX11` (Shadowbringers to Dawntrail) and `WaterWetness_DX11` (Shadowbringers, Endwalker) |
+
+The official launcher also writes `ADAPTER_DX11` and `GPU_INFO_DX11`, the graphics
+card's name shown in the overlay; Benchmark Launcher leaves them out for now.
+
+### `[SCORE]`: the result
+
+The game writes `[SCORE]` at the end of a full run:
 
 - `SCORE`: the score, an integer.
 - `SCORE_FPSAVERAGE`: the average frame rate, a decimal number.

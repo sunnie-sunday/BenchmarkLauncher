@@ -98,6 +98,31 @@ public class ArgumentBuilderTests
 		Assert.Equal("Bench.CharacterCreation=1", arguments[^1]);
 	}
 
+	[Fact]
+	public void WritesTheSameSettingsUnderEachLaunchersIniNames()
+	{
+		var shadowbringers = Graphics("shadowbringers");
+		var values = shadowbringers.Preset(GraphicsPreset.Maximum);
+		var evercold = Graphics("evercold");
+
+		var older = ArgumentBuilder.BuildEnvironment(
+			shadowbringers, new LaunchOptions(Language: GameLanguage.German), null, values)
+			.ToDictionary();
+		var newer = ArgumentBuilder.BuildEnvironment(
+			evercold, new LaunchOptions(), GraphicsPreset.Maximum,
+			evercold.Preset(GraphicsPreset.Maximum)).ToDictionary();
+
+		Assert.Equal("2", older["LAUNGUAGE"]);
+		Assert.Equal("3", older["REGION"]);
+		Assert.Equal("8", older["SPEC_DX11"]);
+		Assert.Equal($"{values["ParallaxOcclusion_DX11"]}", older["Parallax_DX11"]);
+		Assert.Equal($"{values["WaterWet_DX11"]}", older["WaterWetness_DX11"]);
+		Assert.DoesNotContain("ParallaxOcclusion_DX11", older.Keys);
+		Assert.Equal("1", newer["LANGUAGE"]);
+		Assert.Equal("0", newer["SPEC_DX11"]);
+		Assert.Contains("ParallaxOcclusion_DX11", newer.Keys);
+	}
+
 	private static GraphicsProfile Graphics(string id)
 	{
 		return GraphicsCatalog.For(BenchmarkCatalog.FindById(id)!);

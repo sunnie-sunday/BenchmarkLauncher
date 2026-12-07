@@ -24,8 +24,8 @@ internal sealed record RunRequest(
 internal static class BenchmarkRun
 {
 	/// <summary>
-	/// Clears the previous score, runs the game until the prefix is idle, then reads the
-	/// score it wrote and appends it to the history.
+	/// Writes the settings to the ini and clears the previous score, runs the game until the
+	/// prefix is idle, then reads the score it wrote and appends it to the history.
 	/// </summary>
 	/// <returns>
 	/// The run's result, or null for the character creator or a run closed before the end.
@@ -41,7 +41,8 @@ internal static class BenchmarkRun
 		var arguments = ArgumentBuilder.Build(
 			graphics, request.Display, request.Graphics, request.CharacterCreation);
 
-		BenchIni.ClearScore(request.Directory);
+		BenchIni.Prepare(request.Directory, ArgumentBuilder.BuildEnvironment(
+			graphics, request.Display, request.Preset, request.Graphics));
 		var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
 		var log = Path.Combine(logsDirectory, $"{request.Source.Profile.Id}-{stamp}.log");
 		await tools.RunAsync(

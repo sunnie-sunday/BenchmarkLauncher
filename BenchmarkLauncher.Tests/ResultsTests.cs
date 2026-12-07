@@ -9,20 +9,21 @@ namespace BenchmarkLauncher.Tests;
 public class ResultsTests
 {
 	[Fact]
-	public void ReadsTheScoreAndClearsItWithoutTouchingTheRest()
+	public void ReadsTheScoreThenPreparesTheNextRun()
 	{
 		using var benchmark = new TempDirectory();
 		var path = benchmark.Combine(BenchIni.FileName);
-		File.WriteAllText(path, "[EVN]\r\nSCREENWIDTH_DX11=1920\r\n"
-			+ "[SCORE]\r\nSCORE=12345\r\nSCORE_FPSAVERAGE=98.7\r\n");
+		File.WriteAllText(path, "[EVN]\r\nLANGUAGE=0\r\nSOUNDMASTER=50\r\n"
+			+ "[SCORE]\r\nSCORE=12345\r\nSCORE_FPSAVERAGE=98.7\r\n[STATUS]\r\nSTATUS_TEST=0\r\n");
 
 		var score = BenchIni.Load(path).ReadScore();
-		BenchIni.ClearScore(benchmark.Path);
+		BenchIni.Prepare(benchmark.Path, [new("LANGUAGE", "1"), new("SPEC_DX11", "8")]);
 
 		Assert.Equal(12345, score?.Score);
 		Assert.Equal(98.7, score?.FpsAverage);
-		Assert.Null(BenchIni.Load(path).ReadScore());
-		Assert.Equal("1920", BenchIni.Load(path).GetSection("evn")["SCREENWIDTH_DX11"]);
+		Assert.Equal(
+			"[EVN]\r\nLANGUAGE=1\r\nSOUNDMASTER=50\r\nSPEC_DX11=8\r\n[STATUS]\r\nSTATUS_TEST=0\r\n",
+			File.ReadAllText(path));
 	}
 
 	[Fact]

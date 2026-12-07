@@ -12,11 +12,23 @@ internal sealed record ProfileSetting(GraphicsSetting Setting, IReadOnlyList<int
 /// <param name="Settings">Graphics settings, in display order.</param>
 /// <param name="PassesRegion">Whether the game takes <c>SYS.Region</c> (Dawntrail onwards).</param>
 /// <param name="FixedArguments">Arguments its official launcher always passes as-is.</param>
+/// <param name="LanguageIniKey">
+/// The language's key in the ini's <c>[EVN]</c> section, misspelt until Dawntrail.
+/// </param>
+/// <param name="IniKeys">Settings stored in <c>[EVN]</c> under another name.</param>
 internal sealed record GraphicsProfile(
 	IReadOnlyList<ProfileSetting> Settings,
 	bool PassesRegion,
-	IReadOnlyList<string> FixedArguments)
+	IReadOnlyList<string> FixedArguments,
+	string LanguageIniKey,
+	IReadOnlyDictionary<string, string> IniKeys)
 {
+	/// <summary>The setting's key in the ini's <c>[EVN]</c> section.</summary>
+	public string IniKey(string key)
+	{
+		return IniKeys.GetValueOrDefault(key, key);
+	}
+
 	/// <summary>Every setting's value in the preset, by key.</summary>
 	public Dictionary<string, int> Preset(GraphicsPreset preset)
 	{
@@ -153,6 +165,13 @@ internal static class GraphicsCatalog
 	private static readonly GraphicsSetting DepthOfField = Toggle(
 		"DepthOfField_DX11", Effects, "Depth of field");
 
+	// Names the ini uses up to Dawntrail for settings renamed in the game's arguments
+	private static readonly Dictionary<string, string> DawntrailIniKeys = new()
+	{
+		["ParallaxOcclusion_DX11"] = "Parallax_DX11",
+		["Tessellation_DX11"] = "WaterTess_DX11",
+	};
+
 	/// <summary>Shadowbringers and Endwalker share one launcher and the same tables.</summary>
 	private static readonly GraphicsProfile Shadowbringers = new(
 	[
@@ -183,7 +202,11 @@ internal static class GraphicsCatalog
 		new(Glare, [2, 2, 2, 2, 2]),
 		new(WaterRefraction, [2, 2, 2, 2, 2]),
 		new(DepthOfField, [1, 1, 1, 1, 1]),
-	], PassesRegion: false, FixedArguments: []);
+	], PassesRegion: false, FixedArguments: [], LanguageIniKey: "LAUNGUAGE",
+	IniKeys: new Dictionary<string, string>(DawntrailIniKeys)
+	{
+		["WaterWet_DX11"] = "WaterWetness_DX11",
+	});
 
 	private static readonly GraphicsProfile Dawntrail = new(
 	[
@@ -219,7 +242,8 @@ internal static class GraphicsCatalog
 		new(Glare, [2, 2, 2, 2, 2]),
 		new(WaterRefraction, [2, 2, 2, 2, 2]),
 		new(DepthOfField, [1, 1, 1, 1, 1]),
-	], PassesRegion: true, FixedArguments: []);
+	], PassesRegion: true, FixedArguments: [], LanguageIniKey: "LAUNGUAGE",
+	IniKeys: DawntrailIniKeys);
 
 	/// <summary>
 	/// Dawntrail's settings without texture filtering, plus cloud quality, glare that can no
@@ -259,7 +283,8 @@ internal static class GraphicsCatalog
 		new(Limit(Glare, 1, 2), [2, 2, 2, 2, 2]),
 		new(WaterRefraction, [2, 2, 2, 2, 2]),
 		new(DepthOfField, [1, 1, 1, 1, 1]),
-	], PassesRegion: true, FixedArguments: ["SYS.UiAssetType=1"]);
+	], PassesRegion: true, FixedArguments: ["SYS.UiAssetType=1"], LanguageIniKey: "LANGUAGE",
+	IniKeys: new Dictionary<string, string>());
 
 	public static GraphicsProfile For(BenchmarkProfile profile)
 	{
