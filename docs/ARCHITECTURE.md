@@ -20,7 +20,9 @@ native code, so their settings could only be guessed.
    (`Benchmarks/ZipCache.cs`). The game reads its data files at random offsets, which a
    compressed zip can't serve quickly.
 4. **Prepare** Wine and DXVK (see [Wine and DXVK](#wine-and-dxvk)).
-5. **Write** the run's settings to the `[EVN]` section of `ffxivbenchmarklauncher.ini`
+5. **Detect** the graphics card with the benchmark's own helper (see
+   [Graphics card](#graphics-card)), then **write** it and the run's settings to the
+   `[EVN]` section of `ffxivbenchmarklauncher.ini`
    and remove the previous `[SCORE]` (`Results/BenchIni.cs`), as the official launcher
    does: see [`ffxivbenchmarklauncher.ini`](#ffxivbenchmarklauncherini).
 6. **Run** `game/ffxiv_dx11.exe` with the benchmark root as working directory and the
@@ -179,9 +181,32 @@ settings to `[EVN]` before every run, leaving the other keys (sound, options) as
 | `SPEC_DX11` | 0 to 4: the presets from Maximum to Standard (Laptop); 8: custom |
 | `SCREENMODE_DX11`, `SCREENWIDTH_DX11`, `SCREENHEIGHT_DX11`, `GAMMA_DX11` | the display arguments |
 | graphics settings | the argument names, except `Parallax_DX11` and `WaterTess_DX11` (Shadowbringers to Dawntrail) and `WaterWetness_DX11` (Shadowbringers, Endwalker) |
+| `ADAPTER_DX11` | `<card name>(<monitor>)`, e.g. `AMD Radeon RX 7800 XT (RADV NAVI32)(\\.\DISPLAY1)` |
+| `GPU_INFO_DX11` | `<card name>(VRAM <MB> MB)`, shown in the overlay under the processor |
 
-The official launcher also writes `ADAPTER_DX11` and `GPU_INFO_DX11`, the graphics
-card's name shown in the overlay; Benchmark Launcher leaves them out for now.
+### Graphics card
+
+Each benchmark ships the helper its launcher uses to list the graphics cards:
+`launcher_dxgi/GraphAdapterDesc.exe` (Shadowbringers, Endwalker) or
+`game/GraphAdapterDesc.exe` (Dawntrail, Evercold). Run in the prefix as
+`GraphAdapterDesc.exe /x data\DxgiDesc.dat` from the benchmark root, it sees the cards
+through DXVK as the game does and writes them to `data/DxgiDesc.dat`
+(`Benchmarks/GraphicsAdapters.cs`), in little-endian:
+
+- `DXGI`, then the format version, the number of cards and a reserved value (3 × u32).
+- For each card, `ADAP` and a record size (u32), then its DXGI description: the name
+  (128 UTF-16 characters), vendor, device, subsystem and revision (4 × u32), dedicated
+  video, dedicated system and shared system memory (3 × u64, bytes), the LUID (2 × u32),
+  from Dawntrail a DLSS flag and padding (2 × u32), and the number of monitors (u32).
+- For each monitor, `MONI`, its device name (32 UTF-16 characters), desktop rectangle,
+  attached flag and rotation (6 × u32), monitor handle (u64), in Evercold the display size
+  (2 × u32), then `RESO`, the number of display modes (u32) and each mode (7 × u32: width,
+  height, refresh rate numerator and denominator, format, scanline order, scaling).
+
+The official launchers list the monitors of every card except Microsoft's software
+renderer (vendor 0x1414, device 0x8C) and default to the first one. Benchmark Launcher
+writes that card to `[EVN]`; it doesn't pass the official `SYS.MainAdapter` argument, so
+the game keeps its default card.
 
 ### `[SCORE]`: the result
 
@@ -205,6 +230,8 @@ Loading times are not in the ini: the official launchers read them from binary f
   repository.
 - The same launchers' license agreement dialog: the names of the EULA resources and how
   the language picks one.
+- The same launchers' graphics card detection: the helper's path and arguments, the
+  layout of `DxgiDesc.dat` and the `ADAPTER_DX11` and `GPU_INFO_DX11` formats.
 - `game/ffxiv_dx11.exe` of each benchmark: the `SCORE_*` keys it writes.
 - [ffxiv-benchmark-launcher](https://github.com/doitsujin/ffxiv-benchmark-launcher), a
   Python launcher for Dawntrail: confirmed launching the game directly and reading the

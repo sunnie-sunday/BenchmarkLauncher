@@ -59,7 +59,7 @@ internal sealed class CompatibilityTools(AppPaths paths, WineSettings settings, 
 
 	/// <summary>
 	/// Runs a Windows program until it and everything it started in the prefix have exited,
-	/// writing Wine's output to <paramref name="logFile"/>. Cancelling kills the prefix.
+	/// adding Wine's output to <paramref name="logFile"/>. Cancelling kills the prefix.
 	/// </summary>
 	/// <returns>The program's exit code.</returns>
 	public async Task<int> RunAsync(
@@ -70,7 +70,7 @@ internal sealed class CompatibilityTools(AppPaths paths, WineSettings settings, 
 		CancellationToken cancellationToken = default)
 	{
 		Directory.CreateDirectory(Path.GetDirectoryName(logFile)!);
-		await using var log = new StreamWriter(logFile) { AutoFlush = true };
+		await using var log = new StreamWriter(logFile, append: true) { AutoFlush = true };
 		using var process = Start([program, .. arguments], workingDirectory, redirectErrors: true);
 		process.ErrorDataReceived += (_, line) =>
 		{
