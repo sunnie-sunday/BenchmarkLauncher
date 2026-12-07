@@ -30,7 +30,8 @@ internal sealed class ResultHistory(string path)
 	private static readonly JsonSerializerOptions JsonOptions = new()
 	{
 		WriteIndented = true,
-		Converters = { new JsonStringEnumConverter() },
+		Converters = { new JsonStringEnumConverter(allowIntegerValues: false) },
+		RespectNullableAnnotations = true,
 	};
 
 	public string Path { get; } = path;
@@ -51,6 +52,11 @@ internal sealed class ResultHistory(string path)
 		catch (JsonException exception)
 		{
 			throw new InvalidDataException($"{Path} is not a valid results file.", exception);
+		}
+		catch (Exception exception) when (
+			exception is IOException or UnauthorizedAccessException)
+		{
+			throw new IOException($"{Path} could not be read.", exception);
 		}
 	}
 

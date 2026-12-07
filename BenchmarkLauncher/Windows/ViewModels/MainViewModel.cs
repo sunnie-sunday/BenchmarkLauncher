@@ -44,7 +44,7 @@ internal sealed partial class MainViewModel : ObservableObject
 
 		var display = configuration.Display;
 		var wine = configuration.Wine;
-		SelectedPreset = Presets.First(preset => preset.Value == configuration.Preset);
+		SelectedPreset = Find(Presets, configuration.Preset);
 		SelectedScreenMode = Find(ScreenModes, display.ScreenMode);
 		preferredResolution = new ScreenSize(display.Width, display.Height);
 		Resolutions = [];
@@ -477,13 +477,19 @@ internal sealed partial class MainViewModel : ObservableObject
 		foreach (var run in LoadHistory().Where(run => run.ProfileId == id).Reverse().Take(20))
 		{
 			var culture = CultureInfo.CurrentCulture;
-			var mode = ScreenModes.First(mode => mode.Value == run.ScreenMode).Label;
+			var mode = ScreenModes.FirstOrDefault(mode => mode.Value == run.ScreenMode)?.Label
+				?? run.ScreenMode.ToString();
 			History.Add(new HistoryEntry(
 				run.FinishedUtc.ToLocalTime().ToString("g", culture),
 				string.Create(culture,
-					$"{run.Preset?.Label() ?? "Custom"} · {run.Width}×{run.Height} {mode}"),
+					$"{PresetLabel(run.Preset)} · {run.Width}×{run.Height} {mode}"),
 				string.Create(culture, $"{run.Score:N0} · {run.FpsAverage:F1} fps")));
 		}
+	}
+
+	private static string PresetLabel(GraphicsPreset? preset)
+	{
+		return preset is { } value && Enum.IsDefined(value) ? value.Label() : "Custom";
 	}
 
 	private IReadOnlyList<RunResult> LoadHistory()
@@ -492,7 +498,8 @@ internal sealed partial class MainViewModel : ObservableObject
 		{
 			return history.Load();
 		}
-		catch (Exception exception) when (exception is InvalidDataException or IOException)
+		catch (Exception exception) when (
+			exception is InvalidDataException or IOException or UnauthorizedAccessException)
 		{
 			Status = exception.Message;
 			return [];

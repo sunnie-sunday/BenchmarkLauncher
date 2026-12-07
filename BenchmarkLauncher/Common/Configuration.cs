@@ -14,7 +14,8 @@ internal sealed class Configuration
 	private static readonly JsonSerializerOptions JsonOptions = new()
 	{
 		WriteIndented = true,
-		Converters = { new JsonStringEnumConverter() },
+		Converters = { new JsonStringEnumConverter(allowIntegerValues: false) },
+		RespectNullableAnnotations = true,
 	};
 
 	public LaunchOptions Display { get; set; } = new();
@@ -61,10 +62,24 @@ internal sealed class Configuration
 			return JsonSerializer.Deserialize<Configuration>(File.ReadAllText(path), JsonOptions)
 				?? new Configuration();
 		}
-		catch (JsonException)
+		catch (Exception exception) when (
+			exception is JsonException or IOException or UnauthorizedAccessException)
+		{
+			MoveAside(path);
+			return new Configuration();
+		}
+	}
+
+	/// <summary>Keeps a broken settings file for inspection, when the folder allows it.</summary>
+	private static void MoveAside(string path)
+	{
+		try
 		{
 			File.Move(path, path + ".broken", overwrite: true);
-			return new Configuration();
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			// Best effort: the defaults are used either way
 		}
 	}
 

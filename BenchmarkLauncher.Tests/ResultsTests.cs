@@ -31,10 +31,7 @@ public class ResultsTests
 	{
 		using var data = new TempDirectory();
 		var history = new ResultHistory(data.Combine("results.json"));
-		var run = new RunResult(
-			DateTime.UtcNow, "evercold", "ffxiv-evercold-bench", GraphicsPreset.Maximum,
-			ScreenMode.Windowed, 1920, 1080, 12345, 98.7,
-			new Dictionary<string, int> { ["SSAO_DX11"] = 6 });
+		var run = Run();
 
 		history.Append(run);
 		history.Append(run with { Preset = null, Score = 11000 });
@@ -43,5 +40,46 @@ public class ResultsTests
 		Assert.Equal([12345, 11000], runs.Select(result => result.Score));
 		Assert.Equal(6, runs[0].Settings["SSAO_DX11"]);
 		Assert.Null(runs[1].Preset);
+	}
+
+	[Theory]
+	[InlineData("\"Preset\": \"Maximum\"", "\"Preset\": 99")]
+	[InlineData("\"ScreenMode\": \"Windowed\"", "\"ScreenMode\": 99")]
+	[InlineData("\"SourceName\": \"ffxiv-evercold-bench\"", "\"SourceName\": null")]
+	public void InvalidOrNullResultsAreRejected(string original, string replacement)
+	{
+		using var data = new TempDirectory();
+		var path = data.Combine("results.json");
+		var history = new ResultHistory(path);
+		history.Append(Run());
+
+		File.WriteAllText(path, File.ReadAllText(path).Replace(original, replacement));
+
+		Assert.Throws<InvalidDataException>(() => history.Load());
+	}
+
+	[Fact]
+	public void AnUnreadableResultsFileIsReported()
+	{
+		if (!OperatingSystem.IsLinux() || Environment.IsPrivilegedProcess)
+		{
+			return;
+		}
+
+		using var data = new TempDirectory();
+		var path = data.Combine("results.json");
+		var history = new ResultHistory(path);
+		history.Append(Run());
+		File.SetUnixFileMode(path, UnixFileMode.None);
+
+		Assert.Throws<IOException>(() => history.Load());
+	}
+
+	private static RunResult Run()
+	{
+		return new RunResult(
+			DateTime.UtcNow, "evercold", "ffxiv-evercold-bench", GraphicsPreset.Maximum,
+			ScreenMode.Windowed, 1920, 1080, 12345, 98.7,
+			new Dictionary<string, int> { ["SSAO_DX11"] = 6 });
 	}
 }

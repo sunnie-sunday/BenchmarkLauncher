@@ -4,6 +4,7 @@
 using BenchmarkLauncher.Benchmarks;
 using BenchmarkLauncher.Common;
 using BenchmarkLauncher.Settings;
+using BenchmarkLauncher.Wine;
 
 namespace BenchmarkLauncher.Tests;
 
@@ -61,5 +62,42 @@ public class LauncherTests
 		Assert.Equal(["evercold"], loaded.AcceptedEulas);
 		Assert.Equal(GraphicsPreset.HighDesktop, reset.Preset);
 		Assert.True(File.Exists(path + ".broken"));
+	}
+
+	[Theory]
+	[InlineData("{\"Preset\":99}")]
+	[InlineData("{\"Display\":null}")]
+	[InlineData("{\"Wine\":null}")]
+	[InlineData("{\"Wine\":{\"CustomWinePath\":null}}")]
+	public void InvalidOrNullSettingsFallBackToDefaults(string json)
+	{
+		using var config = new TempDirectory();
+		var path = config.Combine("settings.json");
+		File.WriteAllText(path, json);
+
+		var loaded = Configuration.Load(path);
+
+		Assert.Equal(GraphicsPreset.HighDesktop, loaded.Preset);
+		Assert.Equal(ScreenMode.Windowed, loaded.Display.ScreenMode);
+		Assert.Equal(WineVersion.Stable, loaded.Wine.Wine);
+		Assert.True(File.Exists(path + ".broken"));
+	}
+
+	[Fact]
+	public void AnUnreadableSettingsFileFallsBackToDefaults()
+	{
+		if (!OperatingSystem.IsLinux() || Environment.IsPrivilegedProcess)
+		{
+			return;
+		}
+
+		using var config = new TempDirectory();
+		var path = config.Combine("settings.json");
+		File.WriteAllText(path, "{}");
+		File.SetUnixFileMode(path, UnixFileMode.None);
+
+		var loaded = Configuration.Load(path);
+
+		Assert.Equal(GraphicsPreset.HighDesktop, loaded.Preset);
 	}
 }
