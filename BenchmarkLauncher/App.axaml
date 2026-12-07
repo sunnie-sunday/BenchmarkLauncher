@@ -3,6 +3,28 @@
              x:Class="BenchmarkLauncher.App"
              RequestedThemeVariant="Default">
 	<Application.Styles>
-		<FluentTheme />
+		<!-- The Lodestone's colors: its news pages for the light theme, its character and
+		     database pages for the dark one (see docs/ARCHITECTURE.md) -->
+		<FluentTheme>
+			<FluentTheme.Palettes>
+				<ColorPaletteResources x:Key="Light"
+				                       Accent="#4769B3"
+				                       RegionColor="#EEEEEE"
+				                       ChromeMediumLow="#E6E6E6"
+				                       BaseHigh="#404040"
+				                       ErrorText="#B2122D" />
+				<ColorPaletteResources x:Key="Dark"
+				                       Accent="#4C7EE8"
+				                       RegionColor="#1F1F1F"
+				                       AltHigh="#FF2E2E2E"
+				                       AltMediumHigh="#CC2E2E2E"
+				                       AltMedium="#992E2E2E"
+				                       AltMediumLow="#662E2E2E"
+				                       AltLow="#332E2E2E"
+				                       ChromeMediumLow="#141414"
+				                       BaseHigh="#CCCCCC"
+				                       ErrorText="#F36466" />
+			</FluentTheme.Palettes>
+		</FluentTheme>
 	</Application.Styles>
 </Application>

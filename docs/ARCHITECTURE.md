@@ -258,6 +258,23 @@ The game writes `[SCORE]` at the end of a full run:
 Loading times are not in the ini: the official launchers read them from binary files in
 `data/`, which Benchmark Launcher doesn't use yet.
 
+## Colors
+
+The window takes its colors from [The Lodestone](https://na.finalfantasyxiv.com/lodestone/),
+through the Fluent theme's palettes in `App.axaml`. Only colors are taken: no images,
+fonts or logos. The light theme follows the news pages, the dark theme the character and
+database pages, and the bottom bar is always dark like the site's navigation bar.
+
+| Role | Light | Dark | Fluent palette entry |
+|---|---|---|---|
+| Accent (Launch, selection) | `#4769B3` (navigation) | `#4C7EE8` (buttons) | `Accent` |
+| Window | `#EEEEEE` (panels) | `#1F1F1F` (panels) | `RegionColor` |
+| Sidebar | `#E6E6E6` (page) | `#141414` (page) | `ChromeMediumLow` |
+| Controls | Fluent's white | `#2E2E2E` (table cells) | `Alt*`, Fluent's opacities |
+| Text | `#404040` | `#CCCCCC` | `BaseHigh` |
+| Errors | `#B2122D` (tags) | `#F36466` (messages) | `ErrorText` |
+| Bottom bar | `#1B1B1B` | `#1B1B1B` | set on the bar |
+
 ## Sources
 
 - The official launchers of the four supported benchmarks (`ffxiv-<name>-bench.exe`),
@@ -272,6 +289,8 @@ Loading times are not in the ini: the official launchers read them from binary f
 - The same launchers' resolution list: the minimum size, the tables of standard and
   official sizes, the order and the nearest-size fallback.
 - `game/ffxiv_dx11.exe` of each benchmark: the `SCORE_*` keys it writes.
+- The Lodestone's stylesheets and a rendering of its home page (December 2026): the
+  colors above.
 - [ffxiv-benchmark-launcher](https://github.com/doitsujin/ffxiv-benchmark-launcher), a
   Python launcher for Dawntrail: confirmed launching the game directly and reading the
   score from the ini. It has no license, so none of its code is used.
