@@ -167,6 +167,21 @@ public class BenchmarkSourceTests
 	}
 
 	[Fact]
+	public async Task ScannerDoesNotListCacheFoldersAsBenchmarks()
+	{
+		using var temp = new TempDirectory();
+		var cache = new ZipCache(temp.Combine("cache"));
+		var zip = temp.CreateBenchmarkZip("dt.zip", "ffxiv-dawntrail-bench.exe");
+		await cache.ExtractAsync(
+			BenchmarkSource.TryOpen(zip)!, cancellationToken: TestContext.Current.CancellationToken);
+
+		var sources = BenchmarkScanner.Scan([cache.Root], cache);
+
+		Assert.Single(sources);
+		Assert.Equal(BenchmarkSourceKind.Extracted, sources[0].Kind);
+	}
+
+	[Fact]
 	public void ScannerListsBenchmarksByRelease()
 	{
 		using var temp = new TempDirectory();

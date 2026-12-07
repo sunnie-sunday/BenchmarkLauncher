@@ -19,4 +19,5 @@ Supported benchmarks, by their original zip names:
 A zip is recognized by its contents, not its name, so a renamed zip still works.
 
 The benchmarks are © SQUARE ENIX and are never distributed with this launcher. Each one
-shows its own license (`asset/license.txt`) before its first run.
+shows its own software license agreement, read from its official launcher, before its first
+run; `asset/license.txt` in the zip lists the licenses of third-party components.

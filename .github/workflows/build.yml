@@ -50,6 +50,7 @@ jobs:
       - name: Package
         run: |
           cp LICENSE publish/BenchmarkLauncher/
+          cp BenchmarkLauncher/Assets/README.md publish/BenchmarkLauncher/THIRD-PARTY-NOTICES.md
           mkdir -p publish/BenchmarkLauncher/Downloads
           cp Downloads/README.md publish/BenchmarkLauncher/Downloads/
           if find publish -name '*.pdb' | grep .; then

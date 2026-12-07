@@ -26,6 +26,7 @@ internal static class BenchmarkScanner
 		var sources = new List<BenchmarkSource>();
 		var seenPaths = new HashSet<string>(StringComparer.Ordinal);
 		var seenZips = new HashSet<string>(StringComparer.Ordinal);
+		var cacheRoot = cache is null ? null : Path.GetFullPath(cache.Root);
 
 		foreach (var directory in directories.Where(Directory.Exists))
 		{
@@ -44,6 +45,12 @@ internal static class BenchmarkScanner
 
 			foreach (var candidate in candidates)
 			{
+				// The cache folders are listed as extracted copies below, with a Remove action
+				if (cacheRoot is not null && IsUnder(candidate, cacheRoot))
+				{
+					continue;
+				}
+
 				var source = BenchmarkSource.TryOpen(candidate);
 				if (source is null || !seenPaths.Add(source.Path))
 				{
@@ -72,5 +79,13 @@ internal static class BenchmarkScanner
 			.ThenBy(source => source.Name, StringComparer.OrdinalIgnoreCase)
 			.ThenBy(source => source.Path, StringComparer.Ordinal)
 			.ToList();
+	}
+
+	private static bool IsUnder(string path, string root)
+	{
+		var directory = Path.GetFullPath(path);
+		var prefix = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root))
+			+ Path.DirectorySeparatorChar;
+		return directory.StartsWith(prefix, StringComparison.Ordinal);
 	}
 }

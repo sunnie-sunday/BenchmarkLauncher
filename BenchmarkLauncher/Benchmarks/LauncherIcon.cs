@@ -54,7 +54,7 @@ internal static class LauncherIcon
 				: IcoFile(groupData.AsSpan(entry.Offset, 12), imageData);
 		}
 		catch (Exception exception) when (exception is BadImageFormatException
-			or ArgumentOutOfRangeException or InvalidOperationException)
+			or ArgumentOutOfRangeException or IndexOutOfRangeException or InvalidOperationException)
 		{
 			return null;
 		}

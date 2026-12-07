@@ -31,9 +31,9 @@ internal static class BenchmarkEula
 			var rtf = launcher is null ? null : ReadRtf(launcher, source.Profile, language);
 			return rtf is null ? null : RtfText.ToPlainText(rtf);
 		}
-		catch (Exception exception) when (exception is IOException
-			or InvalidDataException or BadImageFormatException or UnauthorizedAccessException)
+		catch (Exception exception) when (exception is not OutOfMemoryException)
 		{
+			// A malformed launcher must not block the run: the caller shows the fallback text
 			return null;
 		}
 	}

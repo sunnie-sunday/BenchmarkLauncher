@@ -258,6 +258,10 @@ internal sealed partial class MainViewModel : ObservableObject
 		}
 
 		SaveConfiguration();
+		foreach (var item in Benchmarks)
+		{
+			item.Dispose();
+		}
 	}
 
 	[RelayCommand(CanExecute = nameof(CanLaunch))]
@@ -545,6 +549,11 @@ internal sealed partial class MainViewModel : ObservableObject
 			.ToList(), cancellationToken);
 
 		var selected = SelectedBenchmark?.Source.Path ?? configuration.SelectedPath;
+		foreach (var item in Benchmarks)
+		{
+			item.Dispose();
+		}
+
 		Benchmarks.Clear();
 		foreach (var item in items)
 		{

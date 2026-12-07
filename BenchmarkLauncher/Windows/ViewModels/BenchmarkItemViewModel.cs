@@ -10,7 +10,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace BenchmarkLauncher.Windows.ViewModels;
 
 /// <summary>A benchmark in the list: where it comes from and its copy.</summary>
-internal sealed partial class BenchmarkItemViewModel : ObservableObject
+internal sealed partial class BenchmarkItemViewModel : ObservableObject, IDisposable
 {
 	// Twice the shown size, to stay sharp on high-density screens
 	private const int IconWidth = 96;
@@ -98,8 +98,13 @@ internal sealed partial class BenchmarkItemViewModel : ObservableObject
 			return;
 		}
 
+		var previous = Icon;
 		iconSource = launcher;
 		Icon = ReadIcon(launcher) ?? ArchiveIcon.Value;
+		if (!ReferenceEquals(previous, Icon) && !ReferenceEquals(previous, ArchiveIcon.Value))
+		{
+			previous.Dispose();
+		}
 	}
 
 	private static Bitmap? ReadIcon(string? launcher)
@@ -116,10 +121,19 @@ internal sealed partial class BenchmarkItemViewModel : ObservableObject
 				? Bitmap.DecodeToWidth(new MemoryStream(image), IconWidth)
 				: null;
 		}
-		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
-			or ArgumentException)
+		catch (Exception)
 		{
+			// The icon is decorative: a malformed or undecodable one means the archive icon
 			return null;
+		}
+	}
+
+	/// <summary>Releases the launcher's icon; the shared archive icon is never disposed.</summary>
+	public void Dispose()
+	{
+		if (!ReferenceEquals(Icon, ArchiveIcon.Value))
+		{
+			Icon.Dispose();
 		}
 	}
 
