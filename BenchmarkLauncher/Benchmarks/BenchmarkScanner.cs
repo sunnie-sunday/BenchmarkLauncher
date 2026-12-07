@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 https://github.com/sunnie-sunday/BenchmarkLauncher/
+
+namespace BenchmarkLauncher.Benchmarks;
+
+/// <summary>Finds benchmark zips and folders in the download folders.</summary>
+internal static class BenchmarkScanner
+{
+	/// <summary>
+	/// Lists the benchmarks found directly inside each folder (zips and extracted folders, not
+	/// recursively), ordered by release then name. A path found twice is listed once.
+	/// </summary>
+	public static IReadOnlyList<BenchmarkSource> Scan(IEnumerable<string> directories)
+	{
+		var sources = new List<BenchmarkSource>();
+		var seen = new HashSet<string>(StringComparer.Ordinal);
+
+		foreach (var directory in directories.Where(Directory.Exists))
+		{
+			IEnumerable<string> candidates;
+			try
+			{
+				candidates = Directory.EnumerateFiles(directory, "*.zip")
+					.Concat(Directory.EnumerateDirectories(directory))
+					.ToList();
+			}
+			catch (Exception exception) when (
+				exception is IOException or UnauthorizedAccessException)
+			{
+				continue;
+			}
+
+			foreach (var candidate in candidates)
+			{
+				var source = BenchmarkSource.TryOpen(candidate);
+				if (source is not null && seen.Add(source.Path))
+				{
+					sources.Add(source);
+				}
+			}
+		}
+
+		return sources
+			.OrderBy(source => source.Profile.Year)
+			.ThenBy(source => source.Name, StringComparer.OrdinalIgnoreCase)
+			.ToList();
+	}
+}
