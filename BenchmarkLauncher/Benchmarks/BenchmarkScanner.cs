@@ -17,9 +17,11 @@ internal static class BenchmarkScanner
 	/// <summary>
 	/// Lists the benchmarks found directly inside each folder (zips and extracted folders, not
 	/// recursively), ordered by release, then name and path. A path found twice is listed once,
-	/// and a zip found twice by identity (same benchmark and size) is listed once.
+	/// and a zip found twice by identity (same benchmark and size) is listed once. With a
+	/// cache, its copies whose zip was not found are listed too, so they stay reachable.
 	/// </summary>
-	public static IReadOnlyList<BenchmarkSource> Scan(IEnumerable<string> directories)
+	public static IReadOnlyList<BenchmarkSource> Scan(
+		IEnumerable<string> directories, ZipCache? cache = null)
 	{
 		var sources = new List<BenchmarkSource>();
 		var seenPaths = new HashSet<string>(StringComparer.Ordinal);
@@ -54,6 +56,14 @@ internal static class BenchmarkScanner
 				}
 
 				sources.Add(source);
+			}
+		}
+
+		foreach (var extracted in cache?.EnumerateExtracted() ?? [])
+		{
+			if (seenZips.Add(extracted.CacheKey))
+			{
+				sources.Add(extracted);
 			}
 		}
 

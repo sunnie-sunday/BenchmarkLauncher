@@ -15,9 +15,6 @@ internal enum CacheState
 
 	/// <summary>Extracted from this zip version, ready to launch.</summary>
 	Ready,
-
-	/// <summary>Extracted from a different zip identity: must be extracted again.</summary>
-	Stale,
 }
 
 /// <summary>Progress of an extraction, in uncompressed bytes.</summary>
@@ -26,11 +23,14 @@ internal readonly record struct ExtractionProgress(long BytesDone, long BytesTot
 	public double Fraction => BytesTotal == 0 ? 1 : (double)BytesDone / BytesTotal;
 }
 
-/// <summary>Written into each extracted folder to tie it to the zip version it came from.</summary>
+/// <summary>
+/// Written into each extracted folder once complete, recording the zip version it came from
+/// so the copy can still be listed after that zip is gone.
+/// </summary>
 internal sealed record CacheMarker(
-	string CacheKey,
-	string SourcePath,
 	string ProfileId,
+	long SourceLength,
+	string SourcePath,
 	DateTime ExtractedUtc);
 
 /// <summary>Not enough free disk space to extract a benchmark.</summary>
@@ -62,15 +62,19 @@ internal sealed class ZipCache(string root)
 
 	public string Root { get; } = root;
 
-	/// <summary>Folder the zip is (or would be) extracted to.</summary>
+	/// <summary>Folder the benchmark runs from: the zip's cache folder, or the source.</summary>
 	public string GetPath(BenchmarkSource source)
 	{
-		return source.Kind == BenchmarkSourceKind.Folder
-			? source.Path
-			: Path.Combine(Root, FormattableString.Invariant(
-				$"{source.Profile.Id}-{source.Length}"));
+		return source.Kind == BenchmarkSourceKind.Zip
+			? Path.Combine(Root, FormattableString.Invariant(
+				$"{source.Profile.Id}-{source.Length}"))
+			: source.Path;
 	}
 
+	/// <summary>
+	/// Whether the benchmark can be launched without extracting. The folder name already
+	/// identifies the zip version, so a marker (written last) and the game are enough.
+	/// </summary>
 	public CacheState GetState(BenchmarkSource source)
 	{
 		if (source.Kind == BenchmarkSourceKind.Folder)
@@ -79,20 +83,37 @@ internal sealed class ZipCache(string root)
 		}
 
 		var path = GetPath(source);
-		var marker = ReadMarker(path);
-		if (marker is null)
-		{
-			return CacheState.Missing;
-		}
-
-		if (marker.CacheKey != source.CacheKey)
-		{
-			return CacheState.Stale;
-		}
-
-		return File.Exists(Path.Combine(path, BenchmarkCatalog.GameExe))
+		return ReadMarker(path) is not null
+			&& File.Exists(Path.Combine(path, BenchmarkCatalog.GameExe))
 			? CacheState.Ready
 			: CacheState.Missing;
+	}
+
+	/// <summary>
+	/// Every complete copy in the cache, as <see cref="BenchmarkSourceKind.Extracted"/>
+	/// sources. The scanner keeps the ones whose zip it did not find.
+	/// </summary>
+	public IEnumerable<BenchmarkSource> EnumerateExtracted()
+	{
+		if (!Directory.Exists(Root))
+		{
+			yield break;
+		}
+
+		foreach (var directory in Directory.EnumerateDirectories(Root))
+		{
+			if (directory.EndsWith(PartialSuffix, StringComparison.Ordinal))
+			{
+				continue;
+			}
+
+			var marker = ReadMarker(directory);
+			var source = marker is null ? null : BenchmarkSource.FromCache(directory, marker);
+			if (source is not null)
+			{
+				yield return source;
+			}
+		}
 	}
 
 	/// <summary>
@@ -116,12 +137,15 @@ internal sealed class ZipCache(string root)
 		return Task.Run(() => Extract(source, progress, cancellationToken));
 	}
 
-	/// <summary>Deletes the extracted copy (and any leftover partial one) of a zip.</summary>
+	/// <summary>
+	/// Deletes the cached copy (and any leftover partial one) of a zip. Never deletes a
+	/// benchmark folder the user extracted themselves.
+	/// </summary>
 	public void Remove(BenchmarkSource source)
 	{
-		if (source.Kind != BenchmarkSourceKind.Zip)
+		if (source.Kind == BenchmarkSourceKind.Folder)
 		{
-			throw new ArgumentException("Only extracted copies of zips are removed.",
+			throw new ArgumentException("Only cached copies of zips are removed.",
 				nameof(source));
 		}
 
@@ -184,7 +208,7 @@ internal sealed class ZipCache(string root)
 			// Cancel before touching the previous copy: a cancelled re-extract must not
 			// delete a cache that is still usable.
 			cancellationToken.ThrowIfCancellationRequested();
-			// Anything already there is stale or a leftover: free its space before checking
+			// Anything already there is an incomplete copy: free its space before checking
 			DeleteDirectory(final);
 			EnsureFreeSpace(total);
 			var done = 0L;
@@ -240,7 +264,7 @@ internal sealed class ZipCache(string root)
 			}
 
 			var marker = new CacheMarker(
-				source.CacheKey, source.Path, source.Profile.Id, DateTime.UtcNow);
+				source.Profile.Id, source.Length, source.Path, DateTime.UtcNow);
 			File.WriteAllText(
 				Path.Combine(partial, MarkerFileName),
 				JsonSerializer.Serialize(marker, MarkerJsonOptions));

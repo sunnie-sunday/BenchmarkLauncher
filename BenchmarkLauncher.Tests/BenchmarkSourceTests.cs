@@ -135,6 +135,34 @@ public class BenchmarkSourceTests
 	}
 
 	[Fact]
+	public async Task ScannerKeepsTheCopyOfAReplacedZipReachable()
+	{
+		using var temp = new TempDirectory();
+		var cache = new ZipCache(temp.Combine("cache"));
+		var zip = temp.CreateBenchmarkZip("dt.zip", "ffxiv-dawntrail-bench.exe");
+		var cancellationToken = TestContext.Current.CancellationToken;
+		var oldCopy = await cache.ExtractAsync(
+			BenchmarkSource.TryOpen(zip)!, cancellationToken: cancellationToken);
+
+		temp.CreateBenchmarkZip("dt.zip", "ffxiv-dawntrail-bench.exe", "", "v11.txt");
+		var sources = BenchmarkScanner.Scan([temp.Path], cache);
+
+		Assert.Equal(2, sources.Count);
+		var zipSource = Assert.Single(sources, source => source.Kind == BenchmarkSourceKind.Zip);
+		Assert.Equal(CacheState.Missing, cache.GetState(zipSource));
+		var extracted = Assert.Single(
+			sources, source => source.Kind == BenchmarkSourceKind.Extracted);
+		Assert.Equal(oldCopy, extracted.Path);
+		Assert.Equal("dt", extracted.Name);
+		Assert.Equal(CacheState.Ready, cache.GetState(extracted));
+
+		cache.Remove(extracted);
+
+		var remaining = BenchmarkScanner.Scan([temp.Path], cache);
+		Assert.Equal([zipSource.Path], remaining.Select(source => source.Path));
+	}
+
+	[Fact]
 	public void ScannerListsBenchmarksByRelease()
 	{
 		using var temp = new TempDirectory();

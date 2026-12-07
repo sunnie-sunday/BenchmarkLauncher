@@ -12,9 +12,17 @@ internal enum BenchmarkSourceKind
 
 	/// <summary>An already-extracted folder, launched in place.</summary>
 	Folder,
+
+	/// <summary>
+	/// A copy in the cache whose zip was not found (deleted, moved, or replaced by another
+	/// version): still launchable, and removable to free its space.
+	/// </summary>
+	Extracted,
 }
 
-/// <summary>A benchmark found on disk, either as its zip or as an extracted folder.</summary>
+/// <summary>
+/// A benchmark found on disk: a zip, an extracted folder, or a cached copy of a zip.
+/// </summary>
 internal sealed class BenchmarkSource
 {
 	// Case-insensitive like FindByLauncherExe; keep hidden files, as the plain overload does
@@ -31,19 +39,19 @@ internal sealed class BenchmarkSource
 		BenchmarkProfile profile,
 		string entryPrefix,
 		long length,
-		DateTime lastWriteTimeUtc)
+		string? zipPath)
 	{
 		Kind = kind;
 		Path = path;
 		Profile = profile;
 		EntryPrefix = entryPrefix;
 		Length = length;
-		LastWriteTimeUtc = lastWriteTimeUtc;
+		ZipPath = zipPath;
 	}
 
 	public BenchmarkSourceKind Kind { get; }
 
-	/// <summary>Full path of the zip file or of the benchmark folder.</summary>
+	/// <summary>Full path of the zip file, or of the benchmark folder to launch.</summary>
 	public string Path { get; }
 
 	public BenchmarkProfile Profile { get; }
@@ -57,17 +65,21 @@ internal sealed class BenchmarkSource
 	/// <summary>Size of the zip in bytes, 0 for a folder.</summary>
 	public long Length { get; }
 
-	public DateTime LastWriteTimeUtc { get; }
+	/// <summary>
+	/// The zip this benchmark comes from: where it was found, or where a cached copy was
+	/// extracted from (it may no longer exist). Null for a folder.
+	/// </summary>
+	public string? ZipPath { get; }
 
 	/// <summary>File name of the zip without its extension, or the folder name.</summary>
-	public string Name => Kind == BenchmarkSourceKind.Zip
-		? System.IO.Path.GetFileNameWithoutExtension(Path)
+	public string Name => ZipPath is not null
+		? System.IO.Path.GetFileNameWithoutExtension(ZipPath)
 		: System.IO.Path.GetFileName(Path);
 
 	/// <summary>
 	/// Identifies a zip by benchmark and size without hashing several GB. Copies and renames
 	/// share a cache, while a different size is a different version with its own cache. Only
-	/// meaningful for zip sources; folders are used in place.
+	/// meaningful for zips and their cached copies; folders are used in place.
 	/// </summary>
 	public string CacheKey => FormattableString.Invariant($"{Profile.Id}|{Length}");
 
@@ -113,8 +125,7 @@ internal sealed class BenchmarkSource
 			if (profile is not null)
 			{
 				return new BenchmarkSource(
-					BenchmarkSourceKind.Folder, root, profile, "", 0,
-					Directory.GetLastWriteTimeUtc(root));
+					BenchmarkSourceKind.Folder, root, profile, "", 0, null);
 			}
 		}
 
@@ -145,10 +156,21 @@ internal sealed class BenchmarkSource
 			{
 				return new BenchmarkSource(
 					BenchmarkSourceKind.Zip, file.FullName, profile, prefix, file.Length,
-					file.LastWriteTimeUtc);
+					file.FullName);
 			}
 		}
 
 		return null;
+	}
+
+	/// <summary>A cached copy, rebuilt from the marker written when it was extracted.</summary>
+	internal static BenchmarkSource? FromCache(string directory, CacheMarker marker)
+	{
+		var profile = BenchmarkCatalog.FindById(marker.ProfileId);
+		return profile is null
+			? null
+			: new BenchmarkSource(
+				BenchmarkSourceKind.Extracted, directory, profile, "", marker.SourceLength,
+				marker.SourcePath);
 	}
 }
