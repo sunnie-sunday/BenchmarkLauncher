@@ -50,12 +50,14 @@ internal static class BenchmarkRun
 		var log = Path.Combine(logsDirectory, $"{request.Source.Profile.Id}-{stamp}.log");
 		var adapter = await GraphicsAdapters.DetectAsync(
 			tools, request.Source.Profile, request.Directory, log, cancellationToken);
+		// Without a card found, clear the last one rather than show it in the overlay
 		BenchIni.Prepare(request.Directory,
 		[
 			.. ArgumentBuilder.BuildEnvironment(
 				graphics, request.Display, request.Preset, request.Graphics),
 			.. adapter?.Entries ?? [],
-		]);
+		],
+		adapter is null ? GraphicsAdapters.IniKeys : []);
 		await tools.RunAsync(
 			Path.Combine(request.Directory, BenchmarkCatalog.GameExe),
 			arguments, request.Directory, log, cancellationToken);

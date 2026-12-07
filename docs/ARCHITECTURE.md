@@ -219,7 +219,9 @@ through DXVK as the game does and writes them to `data/DxgiDesc.dat`
 The official launchers list the monitors of every card except Microsoft's software
 renderer (vendor 0x1414, device 0x8C) and default to the first one. Benchmark Launcher
 writes that card to `[EVN]`; it doesn't pass the official `SYS.MainAdapter` argument, so
-the game keeps its default card.
+the game keeps its default card. When no card is found (the helper is missing, fails or
+writes an unreadable file), both entries are removed, so the overlay names no card rather
+than the one found on an earlier run.
 
 ### Resolutions
 

@@ -13,11 +13,13 @@ public class ResultsTests
 	{
 		using var benchmark = new TempDirectory();
 		var path = benchmark.Combine(BenchIni.FileName);
-		File.WriteAllText(path, "[EVN]\r\nLANGUAGE=0\r\nSOUNDMASTER=50\r\n"
-			+ "[SCORE]\r\nSCORE=12345\r\nSCORE_FPSAVERAGE=98.7\r\n[STATUS]\r\nSTATUS_TEST=0\r\n");
+		File.WriteAllText(path, "[EVN]\r\nLANGUAGE=0\r\nGPU_INFO_DX11=Old card\r\n"
+			+ "SOUNDMASTER=50\r\n[SCORE]\r\nSCORE=12345\r\nSCORE_FPSAVERAGE=98.7\r\n"
+			+ "[STATUS]\r\nSTATUS_TEST=0\r\n");
 
 		var score = BenchIni.Load(path).ReadScore();
-		BenchIni.Prepare(benchmark.Path, [new("LANGUAGE", "1"), new("SPEC_DX11", "8")]);
+		BenchIni.Prepare(benchmark.Path, [new("LANGUAGE", "1"), new("SPEC_DX11", "8")],
+			["GPU_INFO_DX11", "ADAPTER_DX11"]);
 
 		Assert.Equal(12345, score?.Score);
 		Assert.Equal(98.7, score?.FpsAverage);

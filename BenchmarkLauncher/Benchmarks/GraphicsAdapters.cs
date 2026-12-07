@@ -39,8 +39,8 @@ internal sealed record GraphicsAdapter(
 	/// </summary>
 	public IReadOnlyList<KeyValuePair<string, string>> Entries =>
 	[
-		new("ADAPTER_DX11", $"{Name}({Monitors[0].Name})"),
-		new("GPU_INFO_DX11", Info),
+		new(GraphicsAdapters.AdapterKey, $"{Name}({Monitors[0].Name})"),
+		new(GraphicsAdapters.InfoKey, Info),
 	];
 }
 
@@ -51,6 +51,15 @@ internal sealed record GraphicsAdapter(
 /// </summary>
 internal static class GraphicsAdapters
 {
+	public const string AdapterKey = "ADAPTER_DX11";
+	public const string InfoKey = "GPU_INFO_DX11";
+
+	/// <summary>
+	/// The <c>[EVN]</c> keys naming the card, removed when it can't be found so the overlay
+	/// doesn't show a previous card.
+	/// </summary>
+	public static readonly IReadOnlyList<string> IniKeys = [AdapterKey, InfoKey];
+
 	private const string OutputFile = "data/DxgiDesc.dat";
 
 	/// <summary>

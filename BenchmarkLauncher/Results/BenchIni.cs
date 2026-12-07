@@ -98,6 +98,17 @@ internal sealed class BenchIni
 		}
 	}
 
+	/// <summary>Removes entries from a section, if present.</summary>
+	public void RemoveValues(string name, IEnumerable<string> keys)
+	{
+		var removed = keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
+		foreach (var (_, lines) in sections.Where(section =>
+			section.Name.Length > 0 && Matches(section.Name, name)))
+		{
+			lines.RemoveAll(line => KeyOf(line) is { } key && removed.Contains(key));
+		}
+	}
+
 	public void RemoveSection(string name)
 	{
 		sections.RemoveAll(section => section.Name.Length > 0 && Matches(section.Name, name));
@@ -142,14 +153,18 @@ internal sealed class BenchIni
 
 	/// <summary>
 	/// Prepares a benchmark folder's ini before a run, as the official launcher does: writes
-	/// the run's settings to <c>[EVN]</c>, and removes the previous score so a run that stops
-	/// early isn't mistaken for a new result. Creates the ini if needed.
+	/// the run's settings to <c>[EVN]</c>, removing the <paramref name="obsolete"/> entries,
+	/// and removes the previous score so a run that stops early isn't mistaken for a new
+	/// result. Creates the ini if needed.
 	/// </summary>
 	public static void Prepare(
-		string benchmarkDirectory, IEnumerable<KeyValuePair<string, string>> environment)
+		string benchmarkDirectory,
+		IEnumerable<KeyValuePair<string, string>> environment,
+		IEnumerable<string>? obsolete = null)
 	{
 		var path = Path.Combine(benchmarkDirectory, FileName);
 		var ini = Load(path);
+		ini.RemoveValues(EnvironmentSection, obsolete ?? []);
 		ini.SetValues(EnvironmentSection, environment);
 		ini.RemoveSection(ScoreSection);
 		ini.Save(path);
