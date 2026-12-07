@@ -2,13 +2,60 @@
 // SPDX-FileCopyrightText: 2026 https://github.com/sunnie-sunday/BenchmarkLauncher/
 
 using Avalonia.Controls;
+using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
+using BenchmarkLauncher.Windows.ViewModels;
 
 namespace BenchmarkLauncher.Windows;
 
+/// <summary>
+/// The launcher's only window. Its state and actions live in <see cref="MainViewModel"/>;
+/// this class only handles what needs the window itself: its lifetime and the folder picker.
+/// </summary>
 public partial class MainWindow : Window
 {
 	public MainWindow()
 	{
 		InitializeComponent();
+	}
+
+	private MainViewModel? ViewModel => DataContext as MainViewModel;
+
+	protected override async void OnOpened(EventArgs e)
+	{
+		base.OnOpened(e);
+		if (ViewModel is { } viewModel)
+		{
+			await viewModel.InitializeAsync();
+		}
+	}
+
+	protected override void OnClosing(WindowClosingEventArgs e)
+	{
+		ViewModel?.Shutdown();
+		base.OnClosing(e);
+	}
+
+	private async void OnAddFolderClick(object? sender, RoutedEventArgs e)
+	{
+		var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+		{
+			Title = "Folder holding benchmark zips",
+		});
+		var path = folders.Count > 0 ? folders[0].TryGetLocalPath() : null;
+		if (path is not null && ViewModel is { } viewModel)
+		{
+			await viewModel.AddScanDirectoryAsync(path);
+		}
+	}
+
+	private void OnRemoveCopyConfirmed(object? sender, RoutedEventArgs e)
+	{
+		RemoveCopyButton.Flyout?.Hide();
+	}
+
+	private void OnResetPrefixConfirmed(object? sender, RoutedEventArgs e)
+	{
+		ResetPrefixButton.Flyout?.Hide();
 	}
 }

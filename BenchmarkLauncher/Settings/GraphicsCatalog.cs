@@ -23,6 +23,29 @@ internal sealed record GraphicsProfile(
 		return Settings.ToDictionary(
 			setting => setting.Setting.Key, setting => setting.Presets[(int)preset]);
 	}
+
+	/// <summary>
+	/// The values to run with: the preset's, or with no preset the custom values this
+	/// benchmark accepts, completed by <paramref name="fallback"/> for missing or invalid
+	/// ones (custom values may come from another benchmark).
+	/// </summary>
+	public Dictionary<string, int> Resolve(
+		GraphicsPreset? preset,
+		IReadOnlyDictionary<string, int> custom,
+		GraphicsPreset fallback = GraphicsPreset.HighDesktop)
+	{
+		if (preset is { } chosen)
+		{
+			return Preset(chosen);
+		}
+
+		return Settings.ToDictionary(
+			setting => setting.Setting.Key,
+			setting => custom.TryGetValue(setting.Setting.Key, out var value)
+				&& setting.Setting.IsValid(value)
+					? value
+					: setting.Presets[(int)fallback]);
+	}
 }
 
 /// <summary>

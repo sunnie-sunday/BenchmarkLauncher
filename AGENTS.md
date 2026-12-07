@@ -21,14 +21,16 @@ the game writes to `ffxivbenchmarklauncher.ini`. No authentication, patching or 
 
 ## Layout
 
-- `Benchmarks/`: the benchmark catalog, zip/folder detection and the extraction cache.
+- `Benchmarks/`: the benchmark catalog, zip/folder detection, the extraction cache, the
+  EULA reader and a single run (`BenchmarkRun`).
 - `Settings/`: each benchmark's graphics settings and official presets
   (`GraphicsCatalog`), and the `SYS.*` argument builder.
 - `Results/`: `ffxivbenchmarklauncher.ini` reading/writing and the run history.
 - `Wine/`: Wine/DXVK releases, downloads, prefix and process runner, ported from
   XIVLauncher.Core (GPLv3) with attribution headers.
-- `Common/`: shared helpers (XDG paths, logging).
-- `Windows/`: Avalonia main window and view models.
+- `Common/`: shared helpers (XDG paths, the user's settings, RTF to text).
+- `Windows/`: the Avalonia main window; its state and actions in `Windows/ViewModels/`
+  (CommunityToolkit.Mvvm), so the code-behind stays limited to the window itself.
 
 ## Rules
 

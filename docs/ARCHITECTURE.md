@@ -14,15 +14,54 @@ native code, so their settings could only be guessed.
 
 1. **Find** a benchmark: a zip or an extracted folder holding a known
    `ffxiv-<name>-bench.exe` and `game/ffxiv_dx11.exe` (`Benchmarks/BenchmarkSource.cs`).
-2. **Extract** a zip once into `$XDG_DATA_HOME/BenchmarkLauncher/benchmarks/<id>-<size>/`
+2. **Agree** to the benchmark's license agreement, read from its official launcher, the
+   first time it is launched (see [License agreement](#license-agreement)).
+3. **Extract** a zip once into `$XDG_DATA_HOME/BenchmarkLauncher/benchmarks/<id>-<size>/`
    (`Benchmarks/ZipCache.cs`). The game reads its data files at random offsets, which a
    compressed zip can't serve quickly.
-3. **Clear** the previous `[SCORE]` from `ffxivbenchmarklauncher.ini`
+4. **Prepare** Wine and DXVK (see [Wine and DXVK](#wine-and-dxvk)).
+5. **Clear** the previous `[SCORE]` from `ffxivbenchmarklauncher.ini`
    (`Results/BenchIni.cs`).
-4. **Run** `game/ffxiv_dx11.exe` with the benchmark root as working directory and the
+6. **Run** `game/ffxiv_dx11.exe` with the benchmark root as working directory and the
    arguments below. The official launcher is never started.
-5. **Read** the `[SCORE]` section the game wrote back, and append the run to
+7. **Read** the `[SCORE]` section the game wrote back, and append the run to
    `$XDG_DATA_HOME/BenchmarkLauncher/results.json` (`Results/ResultHistory.cs`).
+
+Steps 2 to 7 are `RunBenchmarkAsync` in `Windows/ViewModels/MainViewModel.cs`, and
+steps 5 to 7 are `Benchmarks/BenchmarkRun.cs`.
+
+## Files
+
+| Path | Content |
+|------|---------|
+| `$XDG_CONFIG_HOME/BenchmarkLauncher/settings.json` | display, preset, custom graphics values, Wine options, extra scanned folders, agreed EULAs |
+| `$XDG_DATA_HOME/BenchmarkLauncher/benchmarks/` | extracted zips, one folder per zip version |
+| `$XDG_DATA_HOME/BenchmarkLauncher/wine/`, `dxvk/` | downloaded Wine and DXVK builds |
+| `$XDG_DATA_HOME/BenchmarkLauncher/wineprefix/` | the Wine prefix |
+| `$XDG_DATA_HOME/BenchmarkLauncher/logs/` | Wine's output, one file per run |
+| `$XDG_DATA_HOME/BenchmarkLauncher/results.json` | every run's score and settings |
+
+Custom graphics values are shared by every benchmark: each one uses the values it accepts
+and completes the rest from High (Desktop) (`GraphicsProfile.Resolve`).
+
+## License agreement
+
+Each official launcher shows Square Enix's software license agreement before a run. As
+Benchmark Launcher bypasses it, it shows the same agreement, with Agree and Decline,
+the first time each benchmark is launched, and remembers the answer in `settings.json`.
+
+The text is read from the user's own copy of the official launcher, inside the zip or the
+benchmark folder (`Benchmarks/BenchmarkEula.cs`): it is RTF, stored as a string in the
+launcher's embedded `ffxivbenchmarklanucher_proto.Properties.Resources.resources`, which
+is found through the executable's .NET metadata without loading or running it. The
+resource is `FFXIV_<Name>_Benchmark_EULA_<Language>` (Shadowbringers to Dawntrail) or
+`FFXIV_Benchmark_EULA_<Language>` (Evercold), where the language is `JA`, `EN_NA_`, `DE`
+or `FR`, following the game language. `Common/RtfText.cs` turns it into plain text,
+decoding each font's character set: the English agreements are declared Japanese
+(`\ansicpg932`) but written in Western fonts.
+
+`asset/license.txt` in the zips is not the agreement: it lists the licenses of third-party
+components.
 
 ## Wine and DXVK
 
@@ -138,6 +177,8 @@ Loading times are not in the ini: the official launchers read them from binary f
   names, option values and ranges, preset values, ini sections and keys, and the English
   option labels from their string tables. No decompiled code or data is in this
   repository.
+- The same launchers' license agreement dialog: the names of the EULA resources and how
+  the language picks one.
 - `game/ffxiv_dx11.exe` of each benchmark: the `SCORE_*` keys it writes.
 - [ffxiv-benchmark-launcher](https://github.com/doitsujin/ffxiv-benchmark-launcher), a
   Python launcher for Dawntrail: confirmed launching the game directly and reading the

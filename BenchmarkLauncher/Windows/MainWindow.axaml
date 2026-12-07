@@ -1,8 +1,269 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:BenchmarkLauncher.Windows.ViewModels"
+        xmlns:settings="using:BenchmarkLauncher.Settings"
         x:Class="BenchmarkLauncher.Windows.MainWindow"
+        x:DataType="vm:MainViewModel"
         Title="Benchmark Launcher"
-        Width="960" Height="640"
-        MinWidth="720" MinHeight="480">
-	<TextBlock Text="Benchmark Launcher" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        Width="1040" Height="760"
+        MinWidth="820" MinHeight="560">
+	<Window.Styles>
+		<Style Selector="TextBlock.heading">
+			<Setter Property="FontSize" Value="16" />
+			<Setter Property="FontWeight" Value="SemiBold" />
+			<Setter Property="Margin" Value="0,0,0,8" />
+		</Style>
+		<Style Selector="TextBlock.label">
+			<Setter Property="VerticalAlignment" Value="Center" />
+		</Style>
+		<Style Selector="TextBlock.hint">
+			<Setter Property="FontSize" Value="12" />
+			<Setter Property="Opacity" Value="0.7" />
+			<Setter Property="TextWrapping" Value="Wrap" />
+		</Style>
+		<Style Selector="ComboBox">
+			<Setter Property="HorizontalAlignment" Value="Stretch" />
+		</Style>
+	</Window.Styles>
+
+	<!-- How each kind of item is shown, picked by its type -->
+	<Window.DataTemplates>
+		<DataTemplate x:DataType="vm:BenchmarkItemViewModel">
+			<StackPanel Spacing="2" Margin="0,4">
+				<TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+				<TextBlock Text="{Binding Detail}" Classes="hint" />
+				<TextBlock Text="{Binding LastScore}" Classes="hint"
+				           IsVisible="{Binding HasLastScore}" />
+			</StackPanel>
+		</DataTemplate>
+
+		<DataTemplate x:DataType="vm:GraphicsGroupViewModel">
+			<StackPanel Margin="0,0,0,16">
+				<TextBlock Classes="heading" FontSize="14" Text="{Binding Name}" />
+				<ItemsControl ItemsSource="{Binding Settings}" />
+			</StackPanel>
+		</DataTemplate>
+
+		<!-- A list of options, or a slider for a number -->
+		<DataTemplate x:DataType="vm:GraphicsSettingViewModel">
+			<Grid ColumnDefinitions="220,*" Margin="0,0,0,6">
+				<TextBlock Classes="label" Text="{Binding Label}" />
+				<ComboBox Grid.Column="1" IsVisible="{Binding IsChoice}"
+				          ItemsSource="{Binding Options}"
+				          SelectedItem="{Binding SelectedOption}" />
+				<Grid Grid.Column="1" ColumnDefinitions="*,48" IsVisible="{Binding IsRange}">
+					<Slider Minimum="{Binding Setting.Min}" Maximum="{Binding Setting.Max}"
+					        Value="{Binding RangeValue}" TickFrequency="1"
+					        IsSnapToTickEnabled="True" />
+					<TextBlock Grid.Column="1" Classes="label" HorizontalAlignment="Right"
+					           Text="{Binding Value}" />
+				</Grid>
+			</Grid>
+		</DataTemplate>
+
+		<DataTemplate x:DataType="settings:SettingOption">
+			<TextBlock Text="{Binding Label}" />
+		</DataTemplate>
+
+		<DataTemplate x:DataType="vm:HistoryEntry">
+			<Grid ColumnDefinitions="160,*,Auto" Margin="0,0,0,4">
+				<TextBlock Text="{Binding When}" Classes="hint" />
+				<TextBlock Grid.Column="1" Text="{Binding Settings}" />
+				<TextBlock Grid.Column="2" Text="{Binding Score}" FontWeight="SemiBold" />
+			</Grid>
+		</DataTemplate>
+	</Window.DataTemplates>
+
+	<Grid>
+		<DockPanel>
+			<!-- Status, progress and the main actions -->
+			<Border DockPanel.Dock="Bottom" Padding="16,12" BorderThickness="0,1,0,0"
+			        BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
+				<Grid ColumnDefinitions="*,Auto">
+					<StackPanel Spacing="6" VerticalAlignment="Center">
+						<TextBlock Text="{Binding Status}" TextWrapping="Wrap" />
+						<ProgressBar IsVisible="{Binding IsProgressVisible}"
+						             IsIndeterminate="{Binding IsProgressIndeterminate}"
+						             Value="{Binding ProgressValue}" Maximum="100" />
+					</StackPanel>
+					<StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
+					            Margin="16,0,0,0" VerticalAlignment="Center">
+						<Button Content="Cancel" Command="{Binding CancelCommand}"
+						        IsVisible="{Binding IsBusy}" />
+						<Button Content="Character creator"
+						        Command="{Binding CharacterCreatorCommand}" />
+						<Button Content="Launch" Classes="accent" MinWidth="110"
+						        HorizontalContentAlignment="Center"
+						        Command="{Binding LaunchCommand}" />
+					</StackPanel>
+				</Grid>
+			</Border>
+
+			<!-- Benchmarks found -->
+			<DockPanel DockPanel.Dock="Left" Width="300">
+				<StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="8"
+				            Margin="12">
+					<Button Content="Rescan" Command="{Binding RescanCommand}" />
+					<Button Content="Add folder…" Click="OnAddFolderClick"
+					        IsEnabled="{Binding IsIdle}" />
+				</StackPanel>
+				<ListBox ItemsSource="{Binding Benchmarks}"
+				         SelectedItem="{Binding SelectedBenchmark}"
+				         IsEnabled="{Binding IsIdle}" />
+			</DockPanel>
+
+			<ScrollViewer>
+				<StackPanel Margin="20,16" Spacing="20">
+					<!-- Selected benchmark -->
+					<Grid ColumnDefinitions="*,Auto">
+						<StackPanel Spacing="2">
+							<TextBlock Text="{Binding SelectedTitle}" FontSize="22"
+							           FontWeight="SemiBold" />
+							<TextBlock Text="{Binding SelectedDetail}" Classes="hint" />
+						</StackPanel>
+						<Button Grid.Column="1" x:Name="RemoveCopyButton"
+						        Content="Remove extracted copy" VerticalAlignment="Center"
+						        IsVisible="{Binding SelectedBenchmark.HasCopy,
+						                    FallbackValue=False}"
+						        IsEnabled="{Binding IsIdle}">
+							<Button.Flyout>
+								<Flyout>
+									<StackPanel Spacing="8" MaxWidth="280">
+										<TextBlock TextWrapping="Wrap">
+											Delete the extracted files? The zip is kept, and
+											is extracted again on its next launch.
+										</TextBlock>
+										<Button Content="Delete" Classes="accent"
+										        Command="{Binding RemoveCopyCommand}"
+										        Click="OnRemoveCopyConfirmed" />
+									</StackPanel>
+								</Flyout>
+							</Button.Flyout>
+						</Button>
+					</Grid>
+
+					<!-- Display -->
+					<StackPanel IsEnabled="{Binding IsIdle}">
+						<TextBlock Classes="heading" Text="Display" />
+						<Grid ColumnDefinitions="220,*" RowDefinitions="Auto,Auto,Auto,Auto"
+						      RowSpacing="8">
+							<TextBlock Classes="label" Text="Graphics preset" />
+							<ComboBox Grid.Column="1" ItemsSource="{Binding Presets}"
+							          SelectedItem="{Binding SelectedPreset}" />
+							<TextBlock Grid.Row="1" Classes="label" Text="Screen mode" />
+							<ComboBox Grid.Row="1" Grid.Column="1"
+							          ItemsSource="{Binding ScreenModes}"
+							          SelectedItem="{Binding SelectedScreenMode}" />
+							<TextBlock Grid.Row="2" Classes="label" Text="Resolution" />
+							<StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal"
+							            Spacing="8">
+								<NumericUpDown Value="{Binding ResolutionWidth}" Minimum="640"
+								               Maximum="15360" Increment="1" FormatString="0"
+								               Width="140" />
+								<TextBlock Text="×" VerticalAlignment="Center" />
+								<NumericUpDown Value="{Binding ResolutionHeight}" Minimum="480"
+								               Maximum="8640" Increment="1" FormatString="0"
+								               Width="140" />
+							</StackPanel>
+							<TextBlock Grid.Row="3" Classes="label" Text="Language" />
+							<ComboBox Grid.Row="3" Grid.Column="1"
+							          ItemsSource="{Binding Languages}"
+							          SelectedItem="{Binding SelectedLanguage}" />
+						</Grid>
+					</StackPanel>
+
+					<!-- Graphics settings of the selected benchmark -->
+					<Expander Header="Graphics settings" HorizontalAlignment="Stretch"
+					          IsEnabled="{Binding IsIdle}">
+						<ItemsControl ItemsSource="{Binding GraphicsGroups}" />
+					</Expander>
+
+					<!-- Wine and DXVK -->
+					<Expander Header="Wine" HorizontalAlignment="Stretch"
+					          IsEnabled="{Binding IsIdle}">
+						<StackPanel Spacing="8">
+							<Grid ColumnDefinitions="220,*" RowSpacing="8"
+							      RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+								<TextBlock Classes="label" Text="Wine" />
+								<ComboBox Grid.Column="1" ItemsSource="{Binding WineVersions}"
+								          SelectedItem="{Binding SelectedWine}" />
+								<TextBlock Grid.Row="1" Classes="label" Text="Wine folder"
+								           IsVisible="{Binding IsCustomWine}" />
+								<TextBox Grid.Row="1" Grid.Column="1"
+								         Text="{Binding CustomWinePath}"
+								         IsVisible="{Binding IsCustomWine}"
+								         PlaceholderText="Folder holding wine and wineserver" />
+								<TextBlock Grid.Row="2" Classes="label" Text="DXVK" />
+								<ComboBox Grid.Row="2" Grid.Column="1"
+								          ItemsSource="{Binding DxvkVersions}"
+								          SelectedItem="{Binding SelectedDxvk}" />
+								<TextBlock Grid.Row="3" Classes="label" Text="Synchronization" />
+								<ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding Syncs}"
+								          SelectedItem="{Binding SelectedSync}" />
+								<TextBlock Grid.Row="4" Classes="label" Text="DXVK overlay" />
+								<ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{Binding Huds}"
+								          SelectedItem="{Binding SelectedHud}" />
+								<TextBlock Grid.Row="5" Classes="label" Text="Feral GameMode" />
+								<CheckBox Grid.Row="5" Grid.Column="1"
+								          IsChecked="{Binding GameMode}"
+								          Content="Run with libgamemodeauto" />
+								<TextBlock Grid.Row="6" Classes="label" Text="Environment" />
+								<TextBox Grid.Row="6" Grid.Column="1"
+								         Text="{Binding ExtraEnvironment}"
+								         PlaceholderText="e.g. MANGOHUD=1 DXVK_FRAME_RATE=0" />
+							</Grid>
+							<TextBlock Classes="hint">
+								The Wine and DXVK builds are XIVLauncher's, downloaded and checked
+								on first launch. Benchmarks run in their own Wine prefix in
+								~/.local/share/BenchmarkLauncher.
+							</TextBlock>
+							<Button x:Name="ResetPrefixButton" Content="Reset Wine prefix">
+								<Button.Flyout>
+									<Flyout>
+										<StackPanel Spacing="8" MaxWidth="280">
+											<TextBlock TextWrapping="Wrap">
+												Delete the Wine prefix? The next launch creates a
+												fresh one. Benchmarks and scores are kept.
+											</TextBlock>
+											<Button Content="Delete" Classes="accent"
+											        Command="{Binding ResetPrefixCommand}"
+											        Click="OnResetPrefixConfirmed" />
+										</StackPanel>
+									</Flyout>
+								</Button.Flyout>
+							</Button>
+						</StackPanel>
+					</Expander>
+
+					<!-- Scores of the selected benchmark -->
+					<StackPanel>
+						<TextBlock Classes="heading" Text="Results" />
+						<TextBlock Classes="hint" Text="No complete run yet."
+						           IsVisible="{Binding !History.Count}" />
+						<ItemsControl ItemsSource="{Binding History}" />
+					</StackPanel>
+				</StackPanel>
+			</ScrollViewer>
+		</DockPanel>
+
+		<!-- The benchmark's license agreement, over the whole window -->
+		<Border IsVisible="{Binding IsEulaVisible}" Background="#A0000000">
+			<Border Margin="48" MaxWidth="820" Padding="24" CornerRadius="8"
+			        Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
+				<DockPanel>
+					<TextBlock DockPanel.Dock="Top" Text="{Binding EulaTitle}" FontSize="18"
+					           FontWeight="SemiBold" Margin="0,0,0,12" TextWrapping="Wrap" />
+					<StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="8"
+					            HorizontalAlignment="Right" Margin="0,16,0,0">
+						<Button Content="Decline" Command="{Binding DeclineEulaCommand}" />
+						<Button Content="Agree" Classes="accent"
+						        Command="{Binding AcceptEulaCommand}" />
+					</StackPanel>
+					<ScrollViewer>
+						<SelectableTextBlock Text="{Binding EulaText}" TextWrapping="Wrap" />
+					</ScrollViewer>
+				</DockPanel>
+			</Border>
+		</Border>
+	</Grid>
 </Window>

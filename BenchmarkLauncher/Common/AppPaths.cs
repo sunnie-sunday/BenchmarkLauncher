@@ -27,6 +27,9 @@ internal sealed class AppPaths
 
 	public string DataDirectory { get; }
 
+	/// <summary>The user's settings.</summary>
+	public string ConfigFile => Path.Combine(ConfigDirectory, "settings.json");
+
 	/// <summary>Extracted benchmarks, one folder per zip.</summary>
 	public string BenchmarksDirectory => Path.Combine(DataDirectory, "benchmarks");
 
