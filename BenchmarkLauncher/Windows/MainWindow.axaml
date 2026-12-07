@@ -155,16 +155,9 @@
 							          ItemsSource="{Binding ScreenModes}"
 							          SelectedItem="{Binding SelectedScreenMode}" />
 							<TextBlock Grid.Row="2" Classes="label" Text="Resolution" />
-							<StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal"
-							            Spacing="8">
-								<NumericUpDown Value="{Binding ResolutionWidth}" Minimum="640"
-								               Maximum="15360" Increment="1" FormatString="0"
-								               Width="140" />
-								<TextBlock Text="×" VerticalAlignment="Center" />
-								<NumericUpDown Value="{Binding ResolutionHeight}" Minimum="480"
-								               Maximum="8640" Increment="1" FormatString="0"
-								               Width="140" />
-							</StackPanel>
+							<ComboBox Grid.Row="2" Grid.Column="1"
+							          ItemsSource="{Binding Resolutions}"
+							          SelectedItem="{Binding SelectedResolution}" />
 							<TextBlock Grid.Row="3" Classes="label" Text="Language" />
 							<ComboBox Grid.Row="3" Grid.Column="1"
 							          ItemsSource="{Binding Languages}"

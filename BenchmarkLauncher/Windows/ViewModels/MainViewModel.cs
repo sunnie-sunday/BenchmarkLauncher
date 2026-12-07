@@ -42,8 +42,9 @@ internal sealed partial class MainViewModel : ObservableObject
 		var wine = configuration.Wine;
 		SelectedPreset = Presets.First(preset => preset.Value == configuration.Preset);
 		SelectedScreenMode = Find(ScreenModes, display.ScreenMode);
-		ResolutionWidth = display.Width;
-		ResolutionHeight = display.Height;
+		var resolution = new Resolution(display.Width, display.Height);
+		Resolutions = Resolution.CommonWith(resolution);
+		SelectedResolution = resolution;
 		SelectedLanguage = Find(Languages, display.Language);
 		SelectedWine = Find(WineVersions, wine.Wine);
 		CustomWinePath = wine.CustomWinePath;
@@ -135,11 +136,10 @@ internal sealed partial class MainViewModel : ObservableObject
 	[ObservableProperty]
 	public partial Labeled<ScreenMode> SelectedScreenMode { get; set; }
 
-	[ObservableProperty]
-	public partial decimal ResolutionWidth { get; set; }
+	public IReadOnlyList<Resolution> Resolutions { get; }
 
 	[ObservableProperty]
-	public partial decimal ResolutionHeight { get; set; }
+	public partial Resolution SelectedResolution { get; set; }
 
 	[ObservableProperty]
 	public partial Labeled<GameLanguage> SelectedLanguage { get; set; }
@@ -614,7 +614,7 @@ internal sealed partial class MainViewModel : ObservableObject
 	private LaunchOptions CurrentDisplay()
 	{
 		return new LaunchOptions(
-			SelectedScreenMode.Value, (int)ResolutionWidth, (int)ResolutionHeight,
+			SelectedScreenMode.Value, SelectedResolution.Width, SelectedResolution.Height,
 			SelectedLanguage.Value);
 	}
 
