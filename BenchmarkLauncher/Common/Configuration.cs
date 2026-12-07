@@ -19,6 +19,12 @@ internal sealed class Configuration
 
 	public LaunchOptions Display { get; set; } = new();
 
+	/// <summary>
+	/// The display modes of the monitor the game uses, found on the last launch, from which
+	/// the resolutions are offered. Empty until then.
+	/// </summary>
+	public List<ScreenSize> MonitorModes { get; set; } = [];
+
 	/// <summary>The official preset to run with, or null for <see cref="Graphics"/>.</summary>
 	public GraphicsPreset? Preset { get; set; } = GraphicsPreset.HighDesktop;
 

@@ -30,6 +30,7 @@ internal sealed partial class MainViewModel : ObservableObject
 	private readonly ResultHistory history;
 	private CancellationTokenSource? operation;
 	private TaskCompletionSource<bool>? eulaDecision;
+	private ScreenSize resolution;
 
 	public MainViewModel(AppPaths paths)
 	{
@@ -42,9 +43,8 @@ internal sealed partial class MainViewModel : ObservableObject
 		var wine = configuration.Wine;
 		SelectedPreset = Presets.First(preset => preset.Value == configuration.Preset);
 		SelectedScreenMode = Find(ScreenModes, display.ScreenMode);
-		var resolution = new Resolution(display.Width, display.Height);
-		Resolutions = Resolution.CommonWith(resolution);
-		SelectedResolution = resolution;
+		resolution = new ScreenSize(display.Width, display.Height);
+		Resolutions = [];
 		SelectedLanguage = Find(Languages, display.Language);
 		SelectedWine = Find(WineVersions, wine.Wine);
 		CustomWinePath = wine.CustomWinePath;
@@ -136,10 +136,16 @@ internal sealed partial class MainViewModel : ObservableObject
 	[ObservableProperty]
 	public partial Labeled<ScreenMode> SelectedScreenMode { get; set; }
 
-	public IReadOnlyList<Resolution> Resolutions { get; }
-
+	/// <summary>The resolutions offered for the selected benchmark and the monitor.</summary>
 	[ObservableProperty]
-	public partial Resolution SelectedResolution { get; set; }
+	public partial IReadOnlyList<ResolutionChoice> Resolutions { get; set; }
+
+	/// <summary>
+	/// The list's selection. It is briefly null while the list is replaced, so the chosen
+	/// resolution is kept in <see cref="resolution"/>.
+	/// </summary>
+	[ObservableProperty]
+	public partial ResolutionChoice? SelectedResolution { get; set; }
 
 	[ObservableProperty]
 	public partial Labeled<GameLanguage> SelectedLanguage { get; set; }
@@ -317,8 +323,36 @@ internal sealed partial class MainViewModel : ObservableObject
 		SelectedTitle = value is null ? "No benchmark selected" : $"{value.Title} benchmark";
 		SelectedDetail = value?.Detail ?? "";
 		RemoveCopyCommand.NotifyCanExecuteChanged();
+		BuildResolutions();
 		BuildGraphics();
 		ShowHistory();
+	}
+
+	partial void OnSelectedResolutionChanged(ResolutionChoice? value)
+	{
+		if (value is not null)
+		{
+			resolution = value.Size;
+		}
+	}
+
+	/// <summary>
+	/// Lists the resolutions for the selected benchmark, keeping the chosen one if offered,
+	/// or else picking the nearest in pixels, as the official launchers do.
+	/// </summary>
+	private void BuildResolutions()
+	{
+		if (SelectedBenchmark is null)
+		{
+			return;
+		}
+
+		var chosen = resolution;
+		var choices = ScreenSizes.For(SelectedBenchmark.Source.Profile, configuration.MonitorModes);
+		Resolutions = choices;
+		SelectedResolution = choices.FirstOrDefault(choice => choice.Size == chosen)
+			?? choices.MinBy(choice =>
+				Math.Abs(choice.Size.Width * choice.Size.Height - chosen.Width * chosen.Height));
 	}
 
 	/// <summary>A preset replaces the shown values; Custom keeps them as they are.</summary>
@@ -488,8 +522,16 @@ internal sealed partial class MainViewModel : ObservableObject
 			source, cache.GetPath(source), CurrentDisplay(), SelectedPreset.Value,
 			AllSettings().ToDictionary(setting => setting.Setting.Key, setting => setting.Value),
 			characterCreation);
-		var result = await BenchmarkRun.RunAsync(
+		var (result, adapter) = await BenchmarkRun.RunAsync(
 			request, tools, history, paths.LogsDirectory, token);
+
+		// The monitor's modes are now known: offer them from now on
+		if (adapter is not null)
+		{
+			configuration.MonitorModes = [.. adapter.Monitors[0].Modes];
+			BuildResolutions();
+			SaveConfiguration();
+		}
 
 		item.Refresh(cache, LoadHistory());
 		ShowHistory();
@@ -614,7 +656,7 @@ internal sealed partial class MainViewModel : ObservableObject
 	private LaunchOptions CurrentDisplay()
 	{
 		return new LaunchOptions(
-			SelectedScreenMode.Value, SelectedResolution.Width, SelectedResolution.Height,
+			SelectedScreenMode.Value, resolution.Width, resolution.Height,
 			SelectedLanguage.Value);
 	}
 

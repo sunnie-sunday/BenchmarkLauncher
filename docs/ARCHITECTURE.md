@@ -208,6 +208,30 @@ renderer (vendor 0x1414, device 0x8C) and default to the first one. Benchmark La
 writes that card to `[EVN]`; it doesn't pass the official `SYS.MainAdapter` argument, so
 the game keeps its default card.
 
+### Resolutions
+
+The official launchers offer the display modes of the chosen monitor from 1024 × 768 up
+(width ≥ 1024, height ≥ 720), without duplicates. Each launcher has a table of standard
+sizes, some marked official: those come first, and the others are shown in parentheses.
+
+| Benchmark | Official sizes |
+|---|---|
+| Shadowbringers | 1024 × 768, 1280 × 720, 1920 × 1080 |
+| Endwalker, Dawntrail | 1024 × 768, 1280 × 720, 1920 × 1080, 3840 × 2160 |
+| Evercold | 1280 × 720, 1920 × 1080, 2560 × 1440, 3840 × 2160 |
+
+The rest of every table: 1152 × 864, 1280 × 768, 1280 × 780, 1280 × 960, 1280 × 1024,
+1360 × 768, 1440 × 1080, 1600 × 900, 1600 × 1000, 1600 × 1024, 1600 × 1200, 1680 × 1050,
+1920 × 1200 (and 1024 × 768 in Evercold, no longer official there).
+
+Benchmark Launcher builds its list the same way (`Settings/ScreenSizes.cs`), from the
+modes of the detected card's first monitor, saved in `settings.json` after each launch.
+Before the first launch, when no monitor has been detected yet, it offers the benchmark's
+table instead. When the list changes, the chosen resolution is kept if offered, or else
+the nearest in pixels, as the official launchers do. They also hide, in windowed and
+borderless modes, the sizes larger than the desktop; the monitor's modes already stop
+there.
+
 ### `[SCORE]`: the result
 
 The game writes `[SCORE]` at the end of a full run:
@@ -232,6 +256,8 @@ Loading times are not in the ini: the official launchers read them from binary f
   the language picks one.
 - The same launchers' graphics card detection: the helper's path and arguments, the
   layout of `DxgiDesc.dat` and the `ADAPTER_DX11` and `GPU_INFO_DX11` formats.
+- The same launchers' resolution list: the minimum size, the tables of standard and
+  official sizes, the order and the nearest-size fallback.
 - `game/ffxiv_dx11.exe` of each benchmark: the `SCORE_*` keys it writes.
 - [ffxiv-benchmark-launcher](https://github.com/doitsujin/ffxiv-benchmark-launcher), a
   Python launcher for Dawntrail: confirmed launching the game directly and reading the

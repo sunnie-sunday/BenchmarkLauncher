@@ -3,9 +3,14 @@
 
 using System.Globalization;
 using System.Text;
+using BenchmarkLauncher.Settings;
 using BenchmarkLauncher.Wine;
 
 namespace BenchmarkLauncher.Benchmarks;
+
+/// <summary>A monitor and the display modes it offers, without duplicates.</summary>
+/// <param name="Name">Its device name, e.g. <c>\\.\DISPLAY1</c>.</param>
+internal sealed record DisplayMonitor(string Name, IReadOnlyList<ScreenSize> Modes);
 
 /// <summary>A graphics card as DirectX reports it in the Wine prefix, with its monitors.</summary>
 /// <param name="DedicatedVideoMemory">Its own memory (VRAM), in bytes.</param>
@@ -14,7 +19,7 @@ internal sealed record GraphicsAdapter(
 	uint VendorId,
 	uint DeviceId,
 	ulong DedicatedVideoMemory,
-	IReadOnlyList<string> Monitors)
+	IReadOnlyList<DisplayMonitor> Monitors)
 {
 	/// <summary>Microsoft's software renderer, which the official launchers leave out.</summary>
 	public bool IsSoftware => VendorId == 0x1414 && DeviceId == 0x8C;
@@ -22,6 +27,16 @@ internal sealed record GraphicsAdapter(
 	/// <summary>The card as the official launchers show it, e.g. in the overlay.</summary>
 	public string Info => string.Create(
 		CultureInfo.InvariantCulture, $"{Name}(VRAM {DedicatedVideoMemory >> 20} MB)");
+
+	/// <summary>
+	/// The <c>[EVN]</c> entries naming the card, as the official launchers write them:
+	/// <c>ADAPTER_DX11</c> with its first monitor, <c>GPU_INFO_DX11</c> with its VRAM.
+	/// </summary>
+	public IReadOnlyList<KeyValuePair<string, string>> Entries =>
+	[
+		new("ADAPTER_DX11", $"{Name}({Monitors[0].Name})"),
+		new("GPU_INFO_DX11", Info),
+	];
 }
 
 /// <summary>
@@ -34,10 +49,10 @@ internal static class GraphicsAdapters
 	private const string OutputFile = "data/DxgiDesc.dat";
 
 	/// <summary>
-	/// The <c>[EVN]</c> entries naming the card, as the official launchers write them, or none
-	/// if it can't be found: they only label the overlay and the score report.
+	/// The card the game uses by default, or null if it can't be found: it only labels the
+	/// overlay and the score report, and lists the monitor's resolutions.
 	/// </summary>
-	public static async Task<IReadOnlyList<KeyValuePair<string, string>>> DetectAsync(
+	public static async Task<GraphicsAdapter?> DetectAsync(
 		CompatibilityTools tools,
 		BenchmarkProfile profile,
 		string directory,
@@ -48,7 +63,7 @@ internal static class GraphicsAdapters
 		var output = Path.Combine(directory, OutputFile);
 		if (!File.Exists(helper))
 		{
-			return [];
+			return null;
 		}
 
 		File.Delete(output);
@@ -57,30 +72,22 @@ internal static class GraphicsAdapters
 		try
 		{
 			await using var stream = File.OpenRead(output);
-			return Entries(Parse(stream, profile));
+			return Default(Parse(stream, profile));
 		}
 		catch (Exception exception) when (exception is IOException or InvalidDataException)
 		{
-			return [];
+			return null;
 		}
 	}
 
 	/// <summary>
-	/// The first card with a monitor, as the official launchers pick by default:
-	/// <c>ADAPTER_DX11</c> names it with its first monitor, <c>GPU_INFO_DX11</c> with its VRAM.
+	/// The first card with a monitor, as the official launchers pick by default, leaving out
+	/// Microsoft's software renderer.
 	/// </summary>
-	internal static IReadOnlyList<KeyValuePair<string, string>> Entries(
-		IReadOnlyList<GraphicsAdapter> adapters)
+	internal static GraphicsAdapter? Default(IReadOnlyList<GraphicsAdapter> adapters)
 	{
-		var adapter = adapters.FirstOrDefault(
+		return adapters.FirstOrDefault(
 			adapter => !adapter.IsSoftware && adapter.Monitors.Count > 0);
-		return adapter is null
-			? []
-			:
-			[
-				new("ADAPTER_DX11", $"{adapter.Name}({adapter.Monitors[0]})"),
-				new("GPU_INFO_DX11", adapter.Info),
-			];
 	}
 
 	/// <summary>
@@ -115,17 +122,28 @@ internal static class GraphicsAdapters
 				Skip(reader, 8); // DLSS support, padding
 			}
 
-			var monitors = new List<string>();
+			var monitors = new List<DisplayMonitor>();
 			var monitorCount = reader.ReadUInt32();
 			for (var monitor = 0; monitor < monitorCount; monitor++)
 			{
 				Expect(reader, "MONI");
-				monitors.Add(Text(reader.ReadBytes(64)));
+				var monitorName = Text(reader.ReadBytes(64));
 				// Desktop rectangle, attached, rotation, monitor handle, display size
 				Skip(reader, 24 + 8 + (hasDisplaySize ? 8 : 0));
 				Expect(reader, "RESO");
-				var modes = reader.ReadUInt32();
-				Skip(reader, modes * 28L); // width, height, refresh rate, format, scanline, scaling
+				var modes = new List<ScreenSize>();
+				var modeCount = reader.ReadUInt32();
+				for (var mode = 0; mode < modeCount; mode++)
+				{
+					var size = new ScreenSize((int)reader.ReadUInt32(), (int)reader.ReadUInt32());
+					Skip(reader, 20); // refresh rate, format, scanline order, scaling
+					if (!modes.Contains(size))
+					{
+						modes.Add(size);
+					}
+				}
+
+				monitors.Add(new DisplayMonitor(monitorName, modes));
 			}
 
 			adapters.Add(new GraphicsAdapter(name, vendor, device, videoMemory, monitors));

@@ -3,6 +3,7 @@
 
 using System.Text;
 using BenchmarkLauncher.Benchmarks;
+using BenchmarkLauncher.Settings;
 
 namespace BenchmarkLauncher.Tests;
 
@@ -28,7 +29,7 @@ public class GraphicsAdaptersTests
 		}
 
 		file.Position = 0;
-		var entries = GraphicsAdapters.Entries(GraphicsAdapters.Parse(file, profile));
+		var adapter = GraphicsAdapters.Default(GraphicsAdapters.Parse(file, profile));
 
 		Assert.Equal(file.Length, file.Position);
 		Assert.Equal(
@@ -36,10 +37,27 @@ public class GraphicsAdaptersTests
 				new("ADAPTER_DX11", @"Graphics Card(\\.\DISPLAY1)"),
 				new("GPU_INFO_DX11", "Graphics Card(VRAM 16368 MB)"),
 			],
-			entries);
+			adapter?.Entries);
+		Assert.Equal([new(800, 600), new(1920, 1080)], adapter?.Monitors[0].Modes);
 	}
 
-	/// <summary>One card's record, each monitor with two display modes.</summary>
+	[Fact]
+	public void OffersTheMonitorsModesWithTheOfficialSizesFirst()
+	{
+		var evercold = BenchmarkCatalog.FindById("evercold")!;
+		ScreenSize[] modes = [new(800, 600), new(1024, 768), new(1600, 900), new(1920, 1080)];
+
+		var detected = ScreenSizes.For(evercold, modes).Select(choice => $"{choice}");
+		var fallback = ScreenSizes.For(BenchmarkCatalog.FindById("shadowbringers")!, []);
+
+		Assert.Equal(["1920 × 1080", "(1024 × 768)", "(1600 × 900)"], detected);
+		Assert.Equal(
+			[new(1024, 768), new(1280, 720), new(1920, 1080)],
+			fallback.Where(choice => choice.IsOfficial).Select(choice => choice.Size));
+		Assert.Equal(16, fallback.Count);
+	}
+
+	/// <summary>One card's record, each monitor with two display modes, one repeated.</summary>
 	private static void Adapter(
 		BinaryWriter writer, BenchmarkProfile profile, string name, uint vendor, uint device,
 		long videoMemory, int monitors)
@@ -62,8 +80,12 @@ public class GraphicsAdaptersTests
 			writer.Write(Field($@"\\.\DISPLAY{monitor}", 64));
 			writer.Write(new byte[24 + 8 + (profile.Id == "evercold" ? 8 : 0)]);
 			writer.Write("RESO"u8);
-			writer.Write(2u);
-			writer.Write(new byte[2 * 28]);
+			writer.Write(3u);
+			foreach (var (width, height) in new[] { (800u, 600u), (1920u, 1080u), (1920u, 1080u) })
+			{
+				Write(writer, width, height);
+				writer.Write(new byte[20]);
+			}
 		}
 	}
 

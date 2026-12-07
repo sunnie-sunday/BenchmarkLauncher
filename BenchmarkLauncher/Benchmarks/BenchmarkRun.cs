@@ -20,6 +20,13 @@ internal sealed record RunRequest(
 	IReadOnlyDictionary<string, int> Graphics,
 	bool CharacterCreation);
 
+/// <summary>What a run found.</summary>
+/// <param name="Result">
+/// The run's result, or null for the character creator or a run closed before the end.
+/// </param>
+/// <param name="Adapter">The graphics card the game used by default, if it was found.</param>
+internal sealed record RunOutcome(RunResult? Result, GraphicsAdapter? Adapter);
+
 /// <summary>Runs a benchmark once in Wine and records its score.</summary>
 internal static class BenchmarkRun
 {
@@ -28,10 +35,7 @@ internal static class BenchmarkRun
 	/// runs the game until the prefix is idle, then reads the score it wrote and appends it
 	/// to the history.
 	/// </summary>
-	/// <returns>
-	/// The run's result, or null for the character creator or a run closed before the end.
-	/// </returns>
-	public static async Task<RunResult?> RunAsync(
+	public static async Task<RunOutcome> RunAsync(
 		RunRequest request,
 		CompatibilityTools tools,
 		ResultHistory history,
@@ -50,7 +54,7 @@ internal static class BenchmarkRun
 		[
 			.. ArgumentBuilder.BuildEnvironment(
 				graphics, request.Display, request.Preset, request.Graphics),
-			.. adapter,
+			.. adapter?.Entries ?? [],
 		]);
 		await tools.RunAsync(
 			Path.Combine(request.Directory, BenchmarkCatalog.GameExe),
@@ -61,7 +65,7 @@ internal static class BenchmarkRun
 			: BenchIni.Load(Path.Combine(request.Directory, BenchIni.FileName)).ReadScore();
 		if (score is null)
 		{
-			return null;
+			return new RunOutcome(null, adapter);
 		}
 
 		var result = new RunResult(
@@ -71,6 +75,6 @@ internal static class BenchmarkRun
 			graphics.Settings.ToDictionary(
 				setting => setting.Setting.Key, setting => request.Graphics[setting.Setting.Key]));
 		history.Append(result);
-		return result;
+		return new RunOutcome(result, adapter);
 	}
 }
