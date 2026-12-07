@@ -42,19 +42,21 @@ public class GraphicsAdaptersTests
 	}
 
 	[Fact]
-	public void OffersTheMonitorsModesWithTheOfficialSizesFirst()
+	public void OffersTheMonitorsModesOrElseTheTableAndDesktop()
 	{
 		var evercold = BenchmarkCatalog.FindById("evercold")!;
 		ScreenSize[] modes = [new(800, 600), new(1024, 768), new(1600, 900), new(1920, 1080)];
 
-		var detected = ScreenSizes.For(evercold, modes).Select(choice => $"{choice}");
-		var fallback = ScreenSizes.For(BenchmarkCatalog.FindById("shadowbringers")!, []);
+		var detected = ScreenSizes.For(evercold, modes, []).Select(choice => $"{choice}");
+		var fallback = ScreenSizes.For(
+			BenchmarkCatalog.FindById("shadowbringers")!, [], [new(2560, 1440)]);
 
 		Assert.Equal(["1920 × 1080", "(1024 × 768)", "(1600 × 900)"], detected);
 		Assert.Equal(
 			[new(1024, 768), new(1280, 720), new(1920, 1080)],
 			fallback.Where(choice => choice.IsOfficial).Select(choice => choice.Size));
-		Assert.Equal(16, fallback.Count);
+		Assert.Equal(17, fallback.Count);
+		Assert.Equal("(2560 × 1440)", $"{fallback[^1]}");
 	}
 
 	/// <summary>One card's record, each monitor with two display modes, one repeated.</summary>

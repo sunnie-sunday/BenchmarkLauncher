@@ -4,6 +4,7 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using BenchmarkLauncher.Settings;
 using BenchmarkLauncher.Windows.ViewModels;
 
 namespace BenchmarkLauncher.Windows;
@@ -26,6 +27,9 @@ public partial class MainWindow : Window
 		base.OnOpened(e);
 		if (ViewModel is { } viewModel)
 		{
+			// In physical pixels, as the game counts them
+			viewModel.SetDesktopSizes(Screens.All.Select(
+				screen => new ScreenSize(screen.Bounds.Width, screen.Bounds.Height)));
 			await viewModel.InitializeAsync();
 		}
 	}

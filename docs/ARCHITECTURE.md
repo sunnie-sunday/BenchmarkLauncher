@@ -240,8 +240,10 @@ The rest of every table: 1152 × 864, 1280 × 768, 1280 × 780, 1280 × 960, 128
 Benchmark Launcher builds its list the same way (`Settings/ScreenSizes.cs`), from the
 modes of the detected card's first monitor, saved in `settings.json` after each launch.
 Before the first launch, when no monitor has been detected yet, it offers the benchmark's
-table instead. When the list changes, the chosen resolution is kept if offered, or else
-the nearest in pixels, as the official launchers do. They also hide, in windowed and
+table and the resolutions of the user's screens, which are always among the monitor's
+modes. The resolution the user picked is kept as a preference: a benchmark that doesn't
+offer it selects the nearest in pixels, as the official launchers do, without replacing
+it. They also hide, in windowed and
 borderless modes, the sizes larger than the desktop; the monitor's modes already stop
 there.
 

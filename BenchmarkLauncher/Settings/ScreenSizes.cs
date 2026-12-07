@@ -42,18 +42,26 @@ internal static class ScreenSizes
 	/// <summary>
 	/// The monitor's display modes from 1024 × 768 up, the benchmark's official sizes first,
 	/// each group in the monitor's order. Without modes (the monitor is detected on the
-	/// first launch), the benchmark's own table of sizes instead.
+	/// first launch), the benchmark's own table of sizes and the desktop's resolutions,
+	/// which are always among the monitor's modes, each group from the smallest.
 	/// </summary>
 	public static IReadOnlyList<ResolutionChoice> For(
-		BenchmarkProfile profile, IReadOnlyList<ScreenSize> monitorModes)
+		BenchmarkProfile profile,
+		IReadOnlyList<ScreenSize> monitorModes,
+		IReadOnlyList<ScreenSize> desktopSizes)
 	{
 		var official = Official(profile);
-		IEnumerable<ScreenSize> sizes = monitorModes.Count > 0
-			? monitorModes.Where(size => size.Width >= MinWidth && size.Height >= MinHeight)
-			: [.. official, .. Unofficial(profile)];
+		IEnumerable<ScreenSize> sizes = monitorModes;
+		if (monitorModes.Count == 0)
+		{
+			ScreenSize[] table = [.. official, .. Unofficial(profile), .. desktopSizes];
+			sizes = table.OrderBy(size => size.Width).ThenBy(size => size.Height);
+		}
+
 		return
 		[
-			.. sizes.Distinct()
+			.. sizes.Where(size => size.Width >= MinWidth && size.Height >= MinHeight)
+				.Distinct()
 				.Select(size => new ResolutionChoice(size, official.Contains(size)))
 				.OrderByDescending(choice => choice.IsOfficial),
 		];

@@ -30,7 +30,10 @@ internal sealed partial class MainViewModel : ObservableObject
 	private readonly ResultHistory history;
 	private CancellationTokenSource? operation;
 	private TaskCompletionSource<bool>? eulaDecision;
-	private ScreenSize resolution;
+	// The resolution last picked by the user, kept when a benchmark can't offer it
+	private ScreenSize preferredResolution;
+	private IReadOnlyList<ScreenSize> desktopSizes = [];
+	private bool buildingResolutions;
 
 	public MainViewModel(AppPaths paths)
 	{
@@ -43,7 +46,7 @@ internal sealed partial class MainViewModel : ObservableObject
 		var wine = configuration.Wine;
 		SelectedPreset = Presets.First(preset => preset.Value == configuration.Preset);
 		SelectedScreenMode = Find(ScreenModes, display.ScreenMode);
-		resolution = new ScreenSize(display.Width, display.Height);
+		preferredResolution = new ScreenSize(display.Width, display.Height);
 		Resolutions = [];
 		SelectedLanguage = Find(Languages, display.Language);
 		SelectedWine = Find(WineVersions, wine.Wine);
@@ -142,8 +145,8 @@ internal sealed partial class MainViewModel : ObservableObject
 	public partial IReadOnlyList<ResolutionChoice> Resolutions { get; set; }
 
 	/// <summary>
-	/// The list's selection. It is briefly null while the list is replaced, so the chosen
-	/// resolution is kept in <see cref="resolution"/>.
+	/// The list's selection, run as is. The user's choice is also kept in
+	/// <see cref="preferredResolution"/>, for the benchmarks that can't offer it.
 	/// </summary>
 	[ObservableProperty]
 	public partial ResolutionChoice? SelectedResolution { get; set; }
@@ -353,15 +356,26 @@ internal sealed partial class MainViewModel : ObservableObject
 
 	partial void OnSelectedResolutionChanged(ResolutionChoice? value)
 	{
-		if (value is not null)
+		// Only a pick by the user: rebuilding the list selects for itself
+		if (value is not null && !buildingResolutions)
 		{
-			resolution = value.Size;
+			preferredResolution = value.Size;
 		}
 	}
 
 	/// <summary>
-	/// Lists the resolutions for the selected benchmark, keeping the chosen one if offered,
-	/// or else picking the nearest in pixels, as the official launchers do.
+	/// The resolutions of the user's screens, offered until a launch detects the monitor's
+	/// display modes, which include them.
+	/// </summary>
+	public void SetDesktopSizes(IEnumerable<ScreenSize> sizes)
+	{
+		desktopSizes = [.. sizes];
+		BuildResolutions();
+	}
+
+	/// <summary>
+	/// Lists the resolutions for the selected benchmark, selecting the user's preferred one
+	/// if offered, or else the nearest in pixels, as the official launchers do.
 	/// </summary>
 	private void BuildResolutions()
 	{
@@ -370,12 +384,21 @@ internal sealed partial class MainViewModel : ObservableObject
 			return;
 		}
 
-		var chosen = resolution;
-		var choices = ScreenSizes.For(SelectedBenchmark.Source.Profile, configuration.MonitorModes);
-		Resolutions = choices;
-		SelectedResolution = choices.FirstOrDefault(choice => choice.Size == chosen)
-			?? choices.MinBy(choice =>
-				Math.Abs(choice.Size.Width * choice.Size.Height - chosen.Width * chosen.Height));
+		var chosen = preferredResolution;
+		var choices = ScreenSizes.For(
+			SelectedBenchmark.Source.Profile, configuration.MonitorModes, desktopSizes);
+		buildingResolutions = true;
+		try
+		{
+			Resolutions = choices;
+			SelectedResolution = choices.FirstOrDefault(choice => choice.Size == chosen)
+				?? choices.MinBy(choice => Math.Abs(
+					(choice.Size.Width * choice.Size.Height) - (chosen.Width * chosen.Height)));
+		}
+		finally
+		{
+			buildingResolutions = false;
+		}
 	}
 
 	/// <summary>A preset replaces the shown values; Custom keeps them as they are.</summary>
@@ -541,7 +564,7 @@ internal sealed partial class MainViewModel : ObservableObject
 			? "Character creator running…"
 			: "Benchmark running: its score appears here once it ends.");
 		var request = new RunRequest(
-			source, cache.GetPath(source), CurrentDisplay(), SelectedPreset.Value,
+			source, cache.GetPath(source), RunDisplay(), SelectedPreset.Value,
 			AllSettings().ToDictionary(setting => setting.Setting.Key, setting => setting.Value),
 			characterCreation);
 		var (result, adapter) = await BenchmarkRun.RunAsync(
@@ -681,11 +704,19 @@ internal sealed partial class MainViewModel : ObservableObject
 		ProgressValue = 0;
 	}
 
+	/// <summary>The display settings to save, with the user's preferred resolution.</summary>
 	private LaunchOptions CurrentDisplay()
 	{
 		return new LaunchOptions(
-			SelectedScreenMode.Value, resolution.Width, resolution.Height,
+			SelectedScreenMode.Value, preferredResolution.Width, preferredResolution.Height,
 			SelectedLanguage.Value);
+	}
+
+	/// <summary>The display settings to run with: the resolution the list shows.</summary>
+	private LaunchOptions RunDisplay()
+	{
+		var size = SelectedResolution?.Size ?? preferredResolution;
+		return CurrentDisplay() with { Width = size.Width, Height = size.Height };
 	}
 
 	private WineSettings CurrentWineSettings()
