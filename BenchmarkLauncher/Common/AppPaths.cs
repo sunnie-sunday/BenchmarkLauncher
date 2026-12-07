@@ -33,6 +33,18 @@ internal sealed class AppPaths
 	/// <summary>Score history of every run.</summary>
 	public string ResultsFile => Path.Combine(DataDirectory, "results.json");
 
+	/// <summary>Managed Wine builds, one folder per release.</summary>
+	public string WineDirectory => Path.Combine(DataDirectory, "wine");
+
+	/// <summary>DXVK builds, one folder per release.</summary>
+	public string DxvkDirectory => Path.Combine(DataDirectory, "dxvk");
+
+	/// <summary>The Wine prefix every benchmark runs in.</summary>
+	public string PrefixDirectory => Path.Combine(DataDirectory, "wineprefix");
+
+	/// <summary>Wine's output of each run.</summary>
+	public string LogsDirectory => Path.Combine(DataDirectory, "logs");
+
 	/// <summary>
 	/// Folders scanned for benchmark zips: a <c>Downloads</c> folder shipped next to the
 	/// launcher (or above it, when run from a repository build), then the user's XDG

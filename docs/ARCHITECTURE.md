@@ -24,6 +24,49 @@ native code, so their settings could only be guessed.
 5. **Read** the `[SCORE]` section the game wrote back, and append the run to
    `$XDG_DATA_HOME/BenchmarkLauncher/results.json` (`Results/ResultHistory.cs`).
 
+## Wine and DXVK
+
+Benchmarks run in the launcher's own Wine prefix,
+`$XDG_DATA_HOME/BenchmarkLauncher/wineprefix`, independent of any XIVLauncher install. It
+is set up like XIVLauncher.Core sets up its own, because the FINAL FANTASY XIV testing is in
+the Wine and DXVK builds, not in the prefix (`Wine/CompatibilityTools.cs`):
+
+1. **Wine**: one of XIVLauncher.Core's managed builds from
+   [goatcorp/wine-xiv-git](https://github.com/goatcorp/wine-xiv-git) (Stable, Beta or
+   Legacy, picking the Ubuntu, Fedora or Arch build from `/etc/os-release`), or the system
+   `wine`, or a custom folder.
+2. **Prefix**: created, or updated after a Wine change, by running
+   `cmd /c dir %userprofile%/Documents > nul`. No registry tweaks or Windows version.
+3. **DXVK**: one of XIVLauncher.Core's builds (Stable, Beta, Legacy) with its `x64` DLLs
+   copied into `drive_c/windows/system32`, or disabled for Wine's own WineD3D.
+4. **Run**: `wine64` (or `wine`) with the game's Unix path and arguments, then
+   `wineserver -w` until the prefix is idle. Cancelling runs `wineserver -k`.
+
+Every download is checked against XIVLauncher.Core's SHA-512 before `tar` extracts it
+(`Wine/ToolInstaller.cs`). Nothing is bundled with the launcher.
+
+The environment matches XIVLauncher.Core's:
+
+| Variable | Value |
+|----------|-------|
+| `WINEPREFIX` | the launcher's prefix |
+| `WINEDLLOVERRIDES` | `msquic=,mscoree=n,b;d3d9,d3d11,d3d10core,dxgi=n,b` (`=b` with DXVK disabled) |
+| `WINEFSYNC` or `WINEESYNC` | `1` |
+| `WINEDEBUG` | `-all` by default |
+| `DXVK_HUD` | `0`, `fps` or `full` |
+| `DXVK_ASYNC` | `1` |
+| `LD_PRELOAD` | the current value, plus `libgamemodeauto.so.0` with gamemode |
+
+The user's extra variables (e.g. `MANGOHUD=1`) are added last and can override any of them.
+
+### Syncing with XIVLauncher.Core
+
+`Wine/Releases.cs` is ported from XIVLauncher.Core's
+`src/XIVLauncher.Common.Unix/Compatibility/{Wine,Dxvk}/Releases/*.cs`, last synced with
+commit `43529419497f9ce640669271a8b65b44501d1315` (2026-08-22). When upstream changes a
+release, copy its name, download URL and checksums, then check that the release still
+extracts to a folder of the same name.
+
 ## Game arguments
 
 Every official launcher starts the game with space-separated `SYS.<Key>=<value>` arguments,
