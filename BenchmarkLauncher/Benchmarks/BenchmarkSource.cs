@@ -33,6 +33,13 @@ internal sealed class BenchmarkSource
 		IgnoreInaccessible = false,
 	};
 
+	/// <summary>The profile's official launcher in a benchmark folder, if there is one.</summary>
+	public static string? FindLauncher(string directory, BenchmarkProfile profile)
+	{
+		return Directory.EnumerateFiles(directory, profile.LauncherExe, ExeOptions)
+			.FirstOrDefault();
+	}
+
 	private BenchmarkSource(
 		BenchmarkSourceKind kind,
 		string path,

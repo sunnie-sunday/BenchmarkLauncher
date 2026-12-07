@@ -29,4 +29,8 @@
 	<ItemGroup>
 		<InternalsVisibleTo Include="BenchmarkLauncher.Tests" />
 	</ItemGroup>
+
+	<ItemGroup>
+		<AvaloniaResource Include="Assets/*.png" />
+	</ItemGroup>
 </Project>

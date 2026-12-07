@@ -459,12 +459,11 @@ internal sealed partial class MainViewModel : ObservableObject
 		var directories = AppPaths.DownloadDirectories()
 			.Concat(configuration.ScanDirectories)
 			.ToList();
-		var runs = LoadHistory();
 		var items = await Task.Run(() => BenchmarkScanner.Scan(directories, cache)
 			.Select(source =>
 			{
 				var item = new BenchmarkItemViewModel(source);
-				item.Refresh(cache, runs);
+				item.Refresh(cache);
 				return item;
 			})
 			.ToList(), cancellationToken);
@@ -533,7 +532,6 @@ internal sealed partial class MainViewModel : ObservableObject
 			SaveConfiguration();
 		}
 
-		item.Refresh(cache, LoadHistory());
 		ShowHistory();
 		Status = result is not null
 			? string.Create(CultureInfo.CurrentCulture,
@@ -591,7 +589,7 @@ internal sealed partial class MainViewModel : ObservableObject
 				+ $"{BenchmarkItemViewModel.Size(update.BytesTotal)}";
 		});
 		await cache.ExtractAsync(item.Source, progress, token);
-		item.Refresh(cache, LoadHistory());
+		item.Refresh(cache);
 		SelectedDetail = item.Detail;
 	}
 

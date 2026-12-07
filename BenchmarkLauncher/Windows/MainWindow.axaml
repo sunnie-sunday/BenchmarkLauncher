@@ -29,12 +29,14 @@
 	<!-- How each kind of item is shown, picked by its type -->
 	<Window.DataTemplates>
 		<DataTemplate x:DataType="vm:BenchmarkItemViewModel">
-			<StackPanel Spacing="2" Margin="0,4">
-				<TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
-				<TextBlock Text="{Binding Detail}" Classes="hint" />
-				<TextBlock Text="{Binding LastScore}" Classes="hint"
-				           IsVisible="{Binding HasLastScore}" />
-			</StackPanel>
+			<Grid ColumnDefinitions="Auto,*" Margin="0,4">
+				<Image Source="{Binding Icon}" Width="48" Height="48" Margin="0,0,10,0"
+				       VerticalAlignment="Top" />
+				<StackPanel Grid.Column="1" Spacing="2">
+					<TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+					<TextBlock Text="{Binding Detail}" Classes="hint" />
+				</StackPanel>
+			</Grid>
 		</DataTemplate>
 
 		<DataTemplate x:DataType="vm:GraphicsGroupViewModel">

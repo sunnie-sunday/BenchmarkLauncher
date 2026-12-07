@@ -66,6 +66,19 @@ decoding each font's character set: the English agreements are declared Japanese
 `asset/license.txt` in the zips is not the agreement: it lists the licenses of third-party
 components.
 
+## Benchmark icons
+
+Once a benchmark is extracted (or added as a folder), the list shows its official
+launcher's icon, read at runtime from the user's own copy and never bundled
+(`Benchmarks/LauncherIcon.cs`). It is a standard Windows icon resource, found by walking
+the executable's resource tree without running it: the first `RT_GROUP_ICON` lists the
+images and their `RT_ICON` ids, and the largest is used. Every launcher has a 256 × 256
+PNG, used as is; a bitmap image would be wrapped in a one-image `.ico` file.
+
+Before extraction, the list shows the archive icon of GNOME's Adwaita icon theme
+(LGPL v3, conveyed under the GPL v3), bundled with its source and attribution in
+`BenchmarkLauncher/Assets/`.
+
 ## Wine and DXVK
 
 Benchmarks run in the launcher's own Wine prefix,

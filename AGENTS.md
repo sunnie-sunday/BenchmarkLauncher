@@ -31,6 +31,7 @@ the game writes to `ffxivbenchmarklauncher.ini`. No authentication, patching or 
 - `Common/`: shared helpers (XDG paths, the user's settings, RTF to text).
 - `Windows/`: the Avalonia main window; its state and actions in `Windows/ViewModels/`
   (CommunityToolkit.Mvvm), so the code-behind stays limited to the window itself.
+- `Assets/`: bundled images, each with its license and source in `Assets/README.md`.
 
 ## Rules
 

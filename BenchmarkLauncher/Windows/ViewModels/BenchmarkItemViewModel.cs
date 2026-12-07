@@ -2,34 +2,50 @@
 // SPDX-FileCopyrightText: 2026 https://github.com/sunnie-sunday/BenchmarkLauncher/
 
 using System.Globalization;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
 using BenchmarkLauncher.Benchmarks;
-using BenchmarkLauncher.Results;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace BenchmarkLauncher.Windows.ViewModels;
 
-/// <summary>A benchmark in the list: where it comes from, its copy and its last score.</summary>
+/// <summary>A benchmark in the list: where it comes from and its copy.</summary>
 internal sealed partial class BenchmarkItemViewModel : ObservableObject
 {
+	// Twice the shown size, to stay sharp on high-density screens
+	private const int IconWidth = 96;
+
+	// Adwaita's archive icon, for a benchmark not extracted yet (see Assets/README.md)
+	private static readonly Lazy<Bitmap> ArchiveIcon = new(() =>
+	{
+		using var stream = AssetLoader.Open(
+			new Uri("avares://BenchmarkLauncher/Assets/package-x-generic.png"));
+		return new Bitmap(stream);
+	});
+
+	// The launcher the icon was read from, to read it only when that changes
+	private string? iconSource;
+
 	public BenchmarkItemViewModel(BenchmarkSource source)
 	{
 		Source = source;
 		Detail = "";
-		LastScore = "";
+		Icon = ArchiveIcon.Value;
 	}
 
 	public BenchmarkSource Source { get; }
 
 	public string Title => Source.Profile.DisplayName;
 
+	/// <summary>The zip or folder name, then the copy's state on a second line.</summary>
 	[ObservableProperty]
 	public partial string Detail { get; set; }
 
+	/// <summary>
+	/// The official launcher's icon once the benchmark is extracted, else an archive icon.
+	/// </summary>
 	[ObservableProperty]
-	[NotifyPropertyChangedFor(nameof(HasLastScore))]
-	public partial string LastScore { get; set; }
-
-	public bool HasLastScore => LastScore.Length > 0;
+	public partial Bitmap Icon { get; set; }
 
 	/// <summary>Whether there is an extracted copy (complete or not) that can be removed.</summary>
 	[ObservableProperty]
@@ -39,24 +55,59 @@ internal sealed partial class BenchmarkItemViewModel : ObservableObject
 	/// Reads the copy's state and size, which touches the disk: safe to call off the UI
 	/// thread before the item is shown.
 	/// </summary>
-	public void Refresh(ZipCache cache, IReadOnlyList<RunResult> runs)
+	public void Refresh(ZipCache cache)
 	{
 		var ready = cache.GetState(Source) == CacheState.Ready;
 		var size = Source.Kind == BenchmarkSourceKind.Folder ? 0 : cache.GetSize(Source);
 		HasCopy = size > 0;
 		Detail = Source.Kind switch
 		{
-			BenchmarkSourceKind.Folder => $"{Source.Name} · folder",
-			BenchmarkSourceKind.Extracted => $"{Source.Name} · zip not found, copy of {Size(size)}",
-			_ when ready => $"{Source.Name}.zip · extracted, {Size(size)}",
-			_ when HasCopy => $"{Source.Name}.zip · incomplete copy",
-			_ => $"{Source.Name}.zip · not extracted yet",
+			BenchmarkSourceKind.Folder => $"{Source.Name}\nfolder",
+			BenchmarkSourceKind.Extracted => $"{Source.Name}\nzip not found, copy of {Size(size)}",
+			_ when ready => $"{Source.Name}.zip\nextracted, {Size(size)}",
+			_ when HasCopy => $"{Source.Name}.zip\nincomplete copy",
+			_ => $"{Source.Name}.zip\nnot extracted yet",
 		};
 
-		var last = runs.LastOrDefault(run => run.ProfileId == Source.Profile.Id);
-		LastScore = last is null
-			? ""
-			: string.Create(CultureInfo.CurrentCulture, $"Last score {last.Score:N0}");
+		RefreshIcon(Source.Kind == BenchmarkSourceKind.Zip
+			? ready ? cache.GetPath(Source) : null
+			: Source.Path);
+	}
+
+	/// <summary>Reads the launcher's icon from the benchmark folder, if any.</summary>
+	private void RefreshIcon(string? directory)
+	{
+		var launcher = directory is not null && Directory.Exists(directory)
+			? BenchmarkSource.FindLauncher(directory, Source.Profile)
+			: null;
+		if (launcher == iconSource)
+		{
+			return;
+		}
+
+		iconSource = launcher;
+		Icon = ReadIcon(launcher) ?? ArchiveIcon.Value;
+	}
+
+	private static Bitmap? ReadIcon(string? launcher)
+	{
+		if (launcher is null)
+		{
+			return null;
+		}
+
+		try
+		{
+			using var stream = File.OpenRead(launcher);
+			return LauncherIcon.Read(stream) is { } image
+				? Bitmap.DecodeToWidth(new MemoryStream(image), IconWidth)
+				: null;
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
+			or ArgumentException)
+		{
+			return null;
+		}
 	}
 
 	internal static string Size(long bytes)

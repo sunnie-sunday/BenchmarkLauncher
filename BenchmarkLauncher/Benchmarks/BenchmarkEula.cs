@@ -86,9 +86,7 @@ internal static class BenchmarkEula
 			return memory;
 		}
 
-		var options = new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive };
-		var path = Directory.EnumerateFiles(source.Path, source.Profile.LauncherExe, options)
-			.FirstOrDefault();
+		var path = BenchmarkSource.FindLauncher(source.Path, source.Profile);
 		return path is null ? null : File.OpenRead(path);
 	}
 
