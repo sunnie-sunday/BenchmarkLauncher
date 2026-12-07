@@ -6,21 +6,31 @@ namespace BenchmarkLauncher.Benchmarks;
 /// <summary>Finds benchmark zips and folders in the download folders.</summary>
 internal static class BenchmarkScanner
 {
+	// Case-insensitive like TryOpen; keep hidden files, as the plain overload does
+	private static readonly EnumerationOptions ZipOptions = new()
+	{
+		MatchCasing = MatchCasing.CaseInsensitive,
+		AttributesToSkip = 0,
+		IgnoreInaccessible = false,
+	};
+
 	/// <summary>
 	/// Lists the benchmarks found directly inside each folder (zips and extracted folders, not
-	/// recursively), ordered by release then name. A path found twice is listed once.
+	/// recursively), ordered by release, then name and path. A path found twice is listed once,
+	/// and a zip found twice by identity (same benchmark and size) is listed once.
 	/// </summary>
 	public static IReadOnlyList<BenchmarkSource> Scan(IEnumerable<string> directories)
 	{
 		var sources = new List<BenchmarkSource>();
-		var seen = new HashSet<string>(StringComparer.Ordinal);
+		var seenPaths = new HashSet<string>(StringComparer.Ordinal);
+		var seenZips = new HashSet<string>(StringComparer.Ordinal);
 
 		foreach (var directory in directories.Where(Directory.Exists))
 		{
 			IEnumerable<string> candidates;
 			try
 			{
-				candidates = Directory.EnumerateFiles(directory, "*.zip")
+				candidates = Directory.EnumerateFiles(directory, "*.zip", ZipOptions)
 					.Concat(Directory.EnumerateDirectories(directory))
 					.ToList();
 			}
@@ -33,16 +43,24 @@ internal static class BenchmarkScanner
 			foreach (var candidate in candidates)
 			{
 				var source = BenchmarkSource.TryOpen(candidate);
-				if (source is not null && seen.Add(source.Path))
+				if (source is null || !seenPaths.Add(source.Path))
 				{
-					sources.Add(source);
+					continue;
 				}
+
+				if (source.Kind == BenchmarkSourceKind.Zip && !seenZips.Add(source.CacheKey))
+				{
+					continue;
+				}
+
+				sources.Add(source);
 			}
 		}
 
 		return sources
 			.OrderBy(source => source.Profile.Year)
 			.ThenBy(source => source.Name, StringComparer.OrdinalIgnoreCase)
+			.ThenBy(source => source.Path, StringComparer.Ordinal)
 			.ToList();
 	}
 }

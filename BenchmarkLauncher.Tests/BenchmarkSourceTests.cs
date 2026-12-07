@@ -88,15 +88,50 @@ public class BenchmarkSourceTests
 	}
 
 	[Fact]
-	public void CacheKeyChangesWhenTheZipChanges()
+	public void CacheKeyUsesTheProfileAndSize()
 	{
 		using var temp = new TempDirectory();
 		var zip = temp.CreateBenchmarkZip("ew.zip", "ffxiv-endwalker-bench.exe");
-		var before = BenchmarkSource.TryOpen(zip)!.CacheKey;
+		var key = BenchmarkSource.TryOpen(zip)!.CacheKey;
 
 		File.SetLastWriteTimeUtc(zip, DateTime.UtcNow.AddDays(1));
+		Assert.Equal(key, BenchmarkSource.TryOpen(zip)!.CacheKey);
 
-		Assert.NotEqual(before, BenchmarkSource.TryOpen(zip)!.CacheKey);
+		var renamed = Path.Combine(temp.Path, "renamed.zip");
+		File.Move(zip, renamed);
+		Assert.Equal(key, BenchmarkSource.TryOpen(renamed)!.CacheKey);
+
+		temp.CreateBenchmarkZip("renamed.zip", "ffxiv-endwalker-bench.exe", "", "extra.txt");
+		Assert.NotEqual(key, BenchmarkSource.TryOpen(renamed)!.CacheKey);
+	}
+
+	[Fact]
+	public void ScannerFindsUppercaseZipsAndLauncherExes()
+	{
+		using var temp = new TempDirectory();
+		temp.CreateBenchmarkZip("UPPER.ZIP", "ffxiv-evercold-bench.exe");
+		var folder = Directory.CreateDirectory(temp.Combine("BENCH")).FullName;
+		Directory.CreateDirectory(Path.Combine(folder, "game"));
+		File.WriteAllText(Path.Combine(folder, "FFXIV-DAWNTRAIL-BENCH.EXE"), "");
+		File.WriteAllText(Path.Combine(folder, "game", "ffxiv_dx11.exe"), "");
+
+		var sources = BenchmarkScanner.Scan([temp.Path]);
+
+		Assert.Equal(["dawntrail", "evercold"], sources.Select(source => source.Profile.Id));
+	}
+
+	[Fact]
+	public void ScannerListsTheSameZipOnce()
+	{
+		using var first = new TempDirectory();
+		using var second = new TempDirectory();
+		first.CreateBenchmarkZip("evercold.zip", "ffxiv-evercold-bench.exe");
+		second.CreateBenchmarkZip("evercold.zip", "ffxiv-evercold-bench.exe");
+
+		var sources = BenchmarkScanner.Scan([first.Path, second.Path]);
+
+		Assert.Single(sources);
+		Assert.Equal("evercold", sources[0].Profile.Id);
 	}
 
 	[Fact]

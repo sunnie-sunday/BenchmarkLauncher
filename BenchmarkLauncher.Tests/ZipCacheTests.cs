@@ -31,7 +31,8 @@ public sealed class ZipCacheTests : IDisposable
 		var path = await cache.ExtractAsync(
 			source, new SynchronousProgress(reports.Add), TestContext.Current.CancellationToken);
 
-		Assert.Equal(Path.Combine(cache.Root, "ffxiv-evercold-bench"), path);
+		Assert.Equal(cache.GetPath(source), path);
+		Assert.StartsWith("evercold-", Path.GetFileName(path));
 		Assert.Equal(
 			"game/ffxiv_dx11.exe", File.ReadAllText(Path.Combine(path, "game", "ffxiv_dx11.exe")));
 		Assert.True(File.Exists(Path.Combine(path, ZipCache.MarkerFileName)));
@@ -55,20 +56,42 @@ public sealed class ZipCacheTests : IDisposable
 	}
 
 	[Fact]
-	public async Task AChangedZipMakesTheCopyStaleUntilExtractedAgain()
+	public async Task ADifferentZipVersionGetsItsOwnCache()
 	{
 		var zip = temp.CreateBenchmarkZip("dt.zip", "ffxiv-dawntrail-bench.exe");
+		var first = Open(zip);
+		var firstPath = await cache.ExtractAsync(
+			first, cancellationToken: TestContext.Current.CancellationToken);
+
+		temp.CreateBenchmarkZip("dt.zip", "ffxiv-dawntrail-bench.exe", "", "extra.txt");
+		var second = Open(zip);
+
+		Assert.NotEqual(first.CacheKey, second.CacheKey);
+		Assert.NotEqual(firstPath, cache.GetPath(second));
+		Assert.Equal(CacheState.Missing, cache.GetState(second));
+
+		var secondPath = await cache.ExtractAsync(
+			second, cancellationToken: TestContext.Current.CancellationToken);
+
+		Assert.Equal(CacheState.Ready, cache.GetState(first));
+		Assert.Equal(CacheState.Ready, cache.GetState(second));
+		Assert.True(Directory.Exists(firstPath));
+		Assert.True(Directory.Exists(secondPath));
+	}
+
+	[Fact]
+	public async Task ReextractingTheSameZipReplacesTheCopy()
+	{
+		var source = Open(temp.CreateBenchmarkZip("dt.zip", "ffxiv-dawntrail-bench.exe"));
 		var path = await cache.ExtractAsync(
-			Open(zip), cancellationToken: TestContext.Current.CancellationToken);
+			source, cancellationToken: TestContext.Current.CancellationToken);
 		File.WriteAllText(Path.Combine(path, "leftover.txt"), "");
 
-		File.SetLastWriteTimeUtc(zip, DateTime.UtcNow.AddDays(1));
-		var changed = Open(zip);
-		Assert.Equal(CacheState.Stale, cache.GetState(changed));
+		await cache.ExtractAsync(
+			source, cancellationToken: TestContext.Current.CancellationToken);
 
-		await cache.ExtractAsync(changed, cancellationToken: TestContext.Current.CancellationToken);
-		Assert.Equal(CacheState.Ready, cache.GetState(changed));
 		Assert.False(File.Exists(Path.Combine(path, "leftover.txt")));
+		Assert.Equal(CacheState.Ready, cache.GetState(source));
 	}
 
 	[Fact]
@@ -123,6 +146,35 @@ public sealed class ZipCacheTests : IDisposable
 
 		Assert.Equal(CacheState.Missing, cache.GetState(source));
 		Assert.False(Directory.Exists(cache.GetPath(source) + ".partial"));
+	}
+
+	[Fact]
+	public async Task CancellingBeforeStartingKeepsThePreviousCopy()
+	{
+		var source = Open(temp.CreateBenchmarkZip("hw.zip", "ffxiv-heavensward-bench.exe"));
+		var path = await cache.ExtractAsync(
+			source, cancellationToken: TestContext.Current.CancellationToken);
+
+		using var cancellation = new CancellationTokenSource();
+		await cancellation.CancelAsync();
+
+		await Assert.ThrowsAnyAsync<OperationCanceledException>(
+			() => cache.ExtractAsync(source, cancellationToken: cancellation.Token));
+
+		Assert.Equal(CacheState.Ready, cache.GetState(source));
+		Assert.True(File.Exists(Path.Combine(path, "game", "ffxiv_dx11.exe")));
+	}
+
+	[Fact]
+	public async Task GetStateRequiresTheGameExecutable()
+	{
+		var source = Open(temp.CreateBenchmarkZip("hw.zip", "ffxiv-heavensward-bench.exe"));
+		var path = await cache.ExtractAsync(
+			source, cancellationToken: TestContext.Current.CancellationToken);
+
+		File.Delete(Path.Combine(path, "game", "ffxiv_dx11.exe"));
+
+		Assert.Equal(CacheState.Missing, cache.GetState(source));
 	}
 
 	[Fact]

@@ -27,6 +27,11 @@ public sealed class TempDirectory : IDisposable
 	public string CreateZip(string fileName, params string[] entryNames)
 	{
 		var path = Combine(fileName);
+		if (File.Exists(path))
+		{
+			File.Delete(path);
+		}
+
 		using var archive = ZipFile.Open(path, ZipArchiveMode.Create);
 		foreach (var name in entryNames)
 		{

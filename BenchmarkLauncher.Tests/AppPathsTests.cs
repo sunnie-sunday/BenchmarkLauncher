@@ -19,6 +19,13 @@ public class AppPathsTests
 	}
 
 	[Fact]
+	public void TreatsADisabledDownloadFolderAsUnset()
+	{
+		Assert.Null(AppPaths.ParseUserDirs(
+			"XDG_DOWNLOAD_DIR=\"$HOME\"", "XDG_DOWNLOAD_DIR", "/home/user"));
+	}
+
+	[Fact]
 	public void FindsTheBundledDownloadsFolderFromARepositoryBuild()
 	{
 		using var repository = new TempDirectory();

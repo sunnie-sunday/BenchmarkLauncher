@@ -10,13 +10,13 @@ namespace BenchmarkLauncher.Benchmarks;
 
 internal enum CacheState
 {
-	/// <summary>Never extracted, or the extracted copy was removed.</summary>
+	/// <summary>Never extracted, or the extracted copy was removed or is incomplete.</summary>
 	Missing,
 
-	/// <summary>Extracted from this exact zip, ready to launch.</summary>
+	/// <summary>Extracted from this zip version, ready to launch.</summary>
 	Ready,
 
-	/// <summary>Extracted from a different zip of the same name: must be extracted again.</summary>
+	/// <summary>Extracted from a different zip identity: must be extracted again.</summary>
 	Stale,
 }
 
@@ -26,7 +26,7 @@ internal readonly record struct ExtractionProgress(long BytesDone, long BytesTot
 	public double Fraction => BytesTotal == 0 ? 1 : (double)BytesDone / BytesTotal;
 }
 
-/// <summary>Written into each extracted folder to tie it to the zip it came from.</summary>
+/// <summary>Written into each extracted folder to tie it to the zip version it came from.</summary>
 internal sealed record CacheMarker(
 	string CacheKey,
 	string SourcePath,
@@ -44,9 +44,9 @@ internal sealed class InsufficientSpaceException(long required, long available)
 }
 
 /// <summary>
-/// Extracts benchmark zips once into the cache, one folder per zip named after it. The
-/// game reads its data files at random offsets, which a compressed zip can't serve quickly,
-/// so it always runs from an extracted copy.
+/// Extracts benchmark zips once into the cache, one folder per zip version named after the
+/// benchmark and its size. The game reads its data files at random offsets, which a
+/// compressed zip can't serve quickly, so it always runs from an extracted copy.
 /// </summary>
 internal sealed class ZipCache(string root)
 {
@@ -67,7 +67,8 @@ internal sealed class ZipCache(string root)
 	{
 		return source.Kind == BenchmarkSourceKind.Folder
 			? source.Path
-			: Path.Combine(Root, source.Name);
+			: Path.Combine(Root, FormattableString.Invariant(
+				$"{source.Profile.Id}-{source.Length}"));
 	}
 
 	public CacheState GetState(BenchmarkSource source)
@@ -77,19 +78,27 @@ internal sealed class ZipCache(string root)
 			return CacheState.Ready;
 		}
 
-		var marker = ReadMarker(GetPath(source));
+		var path = GetPath(source);
+		var marker = ReadMarker(path);
 		if (marker is null)
 		{
 			return CacheState.Missing;
 		}
 
-		return marker.CacheKey == source.CacheKey ? CacheState.Ready : CacheState.Stale;
+		if (marker.CacheKey != source.CacheKey)
+		{
+			return CacheState.Stale;
+		}
+
+		return File.Exists(Path.Combine(path, BenchmarkCatalog.GameExe))
+			? CacheState.Ready
+			: CacheState.Missing;
 	}
 
 	/// <summary>
-	/// Extracts the zip into its cache folder, replacing any previous copy. Files go to a
-	/// <c>.partial</c> folder first, renamed only once complete, so a cancelled or failed
-	/// extraction never leaves a half-extracted benchmark behind.
+	/// Extracts the zip into its cache folder, replacing any previous copy of the same version.
+	/// Files go to a <c>.partial</c> folder first, renamed only once complete, so a cancelled
+	/// or failed extraction never leaves a half-extracted benchmark behind.
 	/// </summary>
 	/// <returns>The extracted benchmark folder.</returns>
 	public Task<string> ExtractAsync(
@@ -102,8 +111,9 @@ internal sealed class ZipCache(string root)
 			throw new ArgumentException("Only zip sources are extracted.", nameof(source));
 		}
 
-		// Inflating is CPU-bound and the zip API is synchronous: keep it off the UI thread
-		return Task.Run(() => Extract(source, progress, cancellationToken), cancellationToken);
+		// Inflating is CPU-bound and the zip API is synchronous: keep it off the UI thread.
+		// Extraction always starts so cancellation goes through the one path that cleans up.
+		return Task.Run(() => Extract(source, progress, cancellationToken));
 	}
 
 	/// <summary>Deletes the extracted copy (and any leftover partial one) of a zip.</summary>
@@ -143,7 +153,8 @@ internal sealed class ZipCache(string root)
 				? JsonSerializer.Deserialize<CacheMarker>(File.ReadAllText(file))
 				: null;
 		}
-		catch (Exception exception) when (exception is JsonException or IOException)
+		catch (Exception exception) when (
+			exception is JsonException or IOException or UnauthorizedAccessException)
 		{
 			return null;
 		}
@@ -164,15 +175,18 @@ internal sealed class ZipCache(string root)
 		var total = entries.Sum(entry => entry.Length);
 
 		Directory.CreateDirectory(Root);
-		// Anything already there is stale or a leftover: free its space before checking
-		DeleteDirectory(final);
 		DeleteDirectory(partial);
-		EnsureFreeSpace(total);
 		var partialRoot = Directory.CreateDirectory(partial).FullName
 			+ Path.DirectorySeparatorChar;
 
 		try
 		{
+			// Cancel before touching the previous copy: a cancelled re-extract must not
+			// delete a cache that is still usable.
+			cancellationToken.ThrowIfCancellationRequested();
+			// Anything already there is stale or a leftover: free its space before checking
+			DeleteDirectory(final);
+			EnsureFreeSpace(total);
 			var done = 0L;
 			var buffer = ArrayPool<byte>.Shared.Rent(BufferSize);
 			var clock = Stopwatch.StartNew();

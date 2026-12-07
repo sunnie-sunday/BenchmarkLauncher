@@ -17,6 +17,14 @@ internal enum BenchmarkSourceKind
 /// <summary>A benchmark found on disk, either as its zip or as an extracted folder.</summary>
 internal sealed class BenchmarkSource
 {
+	// Case-insensitive like FindByLauncherExe; keep hidden files, as the plain overload does
+	private static readonly EnumerationOptions ExeOptions = new()
+	{
+		MatchCasing = MatchCasing.CaseInsensitive,
+		AttributesToSkip = 0,
+		IgnoreInaccessible = false,
+	};
+
 	private BenchmarkSource(
 		BenchmarkSourceKind kind,
 		string path,
@@ -57,11 +65,11 @@ internal sealed class BenchmarkSource
 		: System.IO.Path.GetFileName(Path);
 
 	/// <summary>
-	/// Identifies this exact zip without hashing several GB: a different name, size or
-	/// modification time means the cached copy must be extracted again.
+	/// Identifies a zip by benchmark and size without hashing several GB. Copies and renames
+	/// share a cache, while a different size is a different version with its own cache. Only
+	/// meaningful for zip sources; folders are used in place.
 	/// </summary>
-	public string CacheKey => FormattableString.Invariant(
-		$"{System.IO.Path.GetFileName(Path)}|{Length}|{LastWriteTimeUtc.Ticks}");
+	public string CacheKey => FormattableString.Invariant($"{Profile.Id}|{Length}");
 
 	/// <summary>
 	/// Recognizes a benchmark zip or folder, or returns null for anything else (including
@@ -99,7 +107,7 @@ internal sealed class BenchmarkSource
 			return null;
 		}
 
-		foreach (var file in Directory.EnumerateFiles(root, "*.exe"))
+		foreach (var file in Directory.EnumerateFiles(root, "*.exe", ExeOptions))
 		{
 			var profile = BenchmarkCatalog.FindByLauncherExe(System.IO.Path.GetFileName(file));
 			if (profile is not null)

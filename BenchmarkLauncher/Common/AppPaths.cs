@@ -83,10 +83,19 @@ internal sealed class AppPaths
 		var userDirs = Path.Combine(XdgDirectory("XDG_CONFIG_HOME", ".config"), "user-dirs.dirs");
 		if (File.Exists(userDirs))
 		{
-			var configured = ParseUserDirs(File.ReadAllText(userDirs), "XDG_DOWNLOAD_DIR", home);
-			if (configured is not null)
+			try
 			{
-				return configured;
+				var configured = ParseUserDirs(
+					File.ReadAllText(userDirs), "XDG_DOWNLOAD_DIR", home);
+				if (configured is not null)
+				{
+					return configured;
+				}
+			}
+			catch (Exception exception) when (
+				exception is IOException or UnauthorizedAccessException)
+			{
+				// Unreadable user-dirs.dirs: use the default download folder
 			}
 		}
 
@@ -110,7 +119,8 @@ internal sealed class AppPaths
 			var value = line[(key.Length + 1)..].Trim('"');
 			if (value == "$HOME" || value == "$HOME/")
 			{
-				// xdg-user-dirs disables a folder by pointing it at $HOME
+				// xdg-user-dirs disables a folder by pointing it at $HOME; treat it as
+				// unset so the caller falls back to the default download folder
 				return null;
 			}
 
