@@ -1,4 +1,5 @@
 <div align="center">
+	<img src="images/icon.png" width="128">
 	<h1>Benchmark Launcher</h1>
 	<p><em>Linux launcher for FINAL FANTASY XIV benchmarks</em></p>
 	<a href="https://www.gnu.org/licenses/gpl-3.0"><img src="https://img.shields.io/badge/License-GPLv3-blue.svg" alt="License: GPL v3"></a>
@@ -10,6 +11,8 @@ new benchmark on Linux. Uses it's own copy of Wine from
 [goatcorp/wine-xiv-git](https://github.com/goatcorp/wine-xiv-git) and DXVK from
 [goatcorp/xlcore-distrib](https://github.com/goatcorp/xlcore-distrib) just like
 XIVLauncher does, with other fallback options.
+
+![Screenshot](images/screenshot.png)
 
 Will scan your XDG `~/Downloads` folder for official benchmark zip files and
 easily manage them for you. Works for Shadowbringers, Endwalker, Dawntrail and
