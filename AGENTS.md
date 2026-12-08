@@ -32,6 +32,9 @@ the game writes to `ffxivbenchmarklauncher.ini`. No authentication, patching or 
 - `Windows/`: the Avalonia main window; its state and actions in `Windows/ViewModels/`
   (CommunityToolkit.Mvvm), so the code-behind stays limited to the window itself.
 - `Assets/`: bundled images, each with its license and source in `Assets/README.md`.
+- `packaging/linux/` (repository root): the desktop entry, icons and AppStream metadata
+  (`share/`, installed as is by distribution packages) and the tarball's `install.sh`. No
+  distribution-specific packages are built here: AUR and Flathub are maintained outside.
 
 ## Rules
 

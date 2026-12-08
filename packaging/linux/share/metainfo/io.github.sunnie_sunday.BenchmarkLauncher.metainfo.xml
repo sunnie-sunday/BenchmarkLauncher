@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AppStream metadata, read by software centers: https://www.freedesktop.org/software/appstream/docs/ -->
+<component type="desktop-application">
+	<id>io.github.sunnie_sunday.BenchmarkLauncher</id>
+	<metadata_license>CC0-1.0</metadata_license>
+	<project_license>GPL-3.0-or-later</project_license>
+
+	<name>Benchmark Launcher</name>
+	<summary>Run the benchmarks of a critically acclaimed MMO on Linux</summary>
+	<developer id="io.github.sunnie_sunday">
+		<name>Sunnie Sunday</name>
+	</developer>
+
+	<description>
+		<p>
+			A custom 3rd-party launcher for the official benchmarks of a critically acclaimed MMO.
+			It finds the official benchmark zips in your downloads folder, extracts them once,
+			and runs them through its own copy of Wine from goatcorp's wine-xiv-git and DXVK
+			from xlcore-distrib.
+		</p>
+		<p>
+			The benchmarks are not included: download them from the official website.
+		</p>
+	</description>
+
+	<launchable type="desktop-id">io.github.sunnie_sunday.BenchmarkLauncher.desktop</launchable>
+	<provides>
+		<binary>BenchmarkLauncher</binary>
+	</provides>
+
+	<url type="homepage">https://github.com/sunnie-sunday/BenchmarkLauncher</url>
+	<url type="bugtracker">https://github.com/sunnie-sunday/BenchmarkLauncher/issues</url>
+	<url type="vcs-browser">https://github.com/sunnie-sunday/BenchmarkLauncher</url>
+
+	<screenshots>
+		<screenshot type="default">
+			<image>https://raw.githubusercontent.com/sunnie-sunday/BenchmarkLauncher/main/images/screenshot.png</image>
+			<caption>Choosing a benchmark and its graphics settings</caption>
+		</screenshot>
+	</screenshots>
+
+	<!-- The background behind the icon on Flathub and in software centers -->
+	<branding>
+		<color type="primary" scheme_preference="light">#f68954</color>
+		<color type="primary" scheme_preference="dark">#f68954</color>
+	</branding>
+
+	<content_rating type="oars-1.1" />
+
+	<releases>
+		<release version="0.1.0" date="2026-12-08" />
+	</releases>
+</component>

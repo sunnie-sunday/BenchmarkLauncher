@@ -1,11 +1,11 @@
 [Desktop Entry]
 Type=Application
 Name=Benchmark Launcher
-Comment=Run the FINAL FANTASY XIV benchmarks on Linux
+Comment=Run the benchmarks of a critically acclaimed MMO on Linux
 Icon=io.github.sunnie_sunday.BenchmarkLauncher
 TryExec=BenchmarkLauncher
 Exec=BenchmarkLauncher
 Terminal=false
 Categories=Game;
-Keywords=FFXIV;Final Fantasy XIV;Benchmark;Wine;
+Keywords=XIV;Benchmark;MMO;Wine;DXVK;
 StartupWMClass=io.github.sunnie_sunday.BenchmarkLauncher

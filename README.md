@@ -7,14 +7,14 @@
 </div>
 
 A benchmark launcher for FFXIV quickly slopped together to easily run Evercold's
-new benchmark on Linux. Uses it's own copy of Wine from
+new benchmark on Linux. Uses its own copy of Wine from
 [goatcorp/wine-xiv-git](https://github.com/goatcorp/wine-xiv-git) and DXVK from
 [goatcorp/xlcore-distrib](https://github.com/goatcorp/xlcore-distrib) just like
 XIVLauncher does, with other fallback options.
 
 ![Screenshot](images/screenshot.png)
 
-Will scan your XDG `~/Downloads` folder for official benchmark zip files and
+It scans your XDG `~/Downloads` folder for official benchmark zip files and
 easily manage them for you. Works for Shadowbringers, Endwalker, Dawntrail and
 Evercold.
 
@@ -25,14 +25,14 @@ Most should already be installed for FFXIV...
 - `dotnet-runtime` for the .NET 10 runtime
 - `XWayland` (or `X11`) for the GUI
 - `XDG Desktop Portal` for the folder picker
-- `Vulkan` for your GPU drivers
+- `Vulkan` drivers for your GPU
 - `tar` with `xz` and `gzip` for unpacking Wine/DXVK
 
 Optional:
 
 - `dotnet-sdk` for the .NET 10 SDK to compile yourself
 - `wine` for using your own system Wine
-- `gamemoded` for the GameMode toggle
+- `gamemode` for the GameMode toggle
 
 ## Copyright
 

@@ -104,8 +104,25 @@ entry and show the theme icon.
 - The release tarball carries `install.sh` and `share/` next to the executable. The script
   copies the entry and icons into `$XDG_DATA_HOME` with `Exec` and `TryExec` pointing at
   that executable, so the entry disappears from menus if the folder moves.
-  `--uninstall` removes them. A distribution package would instead copy `share/` into
-  `/usr/share` and the executable into `PATH`, as the template's `Exec` expects.
+  `--uninstall` removes them.
+- `share/metainfo/` holds the AppStream metadata software centers show (summary,
+  description, screenshot, releases). Check it with `appstreamcli validate`, and add a
+  `<release>` for each version.
+
+## Distribution
+
+Releases ship only the self-contained tarball and its `SHA256SUMS`; distribution packages
+(AUR, Flathub) are maintained outside this repository and build from that tarball or
+from source. What they rely on here:
+
+- `packaging/linux/share/` installs as is into `/usr/share` (or `/app/share` in a
+  Flatpak): every file is named after the app ID, as Flatpak requires, and the desktop
+  entry's plain `Exec=BenchmarkLauncher` expects the executable in `PATH`.
+- The AppStream metainfo validates with `appstreamcli validate`, as Flathub checks.
+- Source builds restore exactly the NuGet packages in `packages.lock.json`
+  (`RestoreLockedMode`), which an offline Flatpak build can pre-fetch from.
+- Packaging the published executable must not strip it (`options=('!strip')` in a
+  `PKGBUILD`): stripping corrupts the .NET single-file bundle appended to it.
 
 ## Wine and DXVK
 
