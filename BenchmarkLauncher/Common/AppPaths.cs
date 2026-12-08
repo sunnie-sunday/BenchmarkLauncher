@@ -53,50 +53,6 @@ internal sealed class AppPaths
 	public string LogsDirectory => Path.Combine(DataDirectory, "logs");
 
 	/// <summary>
-	/// Folders scanned for benchmark zips: a <c>Downloads</c> folder shipped next to the
-	/// launcher (or above it, when run from a repository build), then the user's XDG
-	/// download folder. Missing folders are skipped and duplicates removed.
-	/// </summary>
-	public static IReadOnlyList<string> DownloadDirectories()
-	{
-		var candidates = new List<string>();
-		var bundled = FindBundledDownloads(AppContext.BaseDirectory);
-		if (bundled is not null)
-		{
-			candidates.Add(bundled);
-		}
-
-		candidates.Add(UserDownloadDirectory());
-		return candidates
-			.Where(Directory.Exists)
-			.Select(Path.GetFullPath)
-			.Select(path => Path.TrimEndingDirectorySeparator(path))
-			.Distinct(StringComparer.Ordinal)
-			.ToList();
-	}
-
-	/// <summary>
-	/// Looks for a <c>Downloads/README.md</c> in the launcher's folder and up to four of its
-	/// parents. The README requirement keeps it from picking an unrelated <c>Downloads</c>.
-	/// </summary>
-	internal static string? FindBundledDownloads(string startDirectory)
-	{
-		var directory = new DirectoryInfo(startDirectory);
-		for (var depth = 0; directory is not null && depth <= 4; depth++)
-		{
-			var downloads = Path.Combine(directory.FullName, "Downloads");
-			if (File.Exists(Path.Combine(downloads, "README.md")))
-			{
-				return downloads;
-			}
-
-			directory = directory.Parent;
-		}
-
-		return null;
-	}
-
-	/// <summary>
 	/// The user's download folder from <c>~/.config/user-dirs.dirs</c>, or <c>~/Downloads</c>.
 	/// </summary>
 	public static string UserDownloadDirectory()

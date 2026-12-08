@@ -62,8 +62,6 @@ jobs:
         run: |
           folder=publish/xiv-benchmark-launcher
           cp LICENSE THIRD-PARTY-NOTICES.md "$folder/"
-          mkdir -p "$folder/Downloads"
-          cp Downloads/README.md "$folder/Downloads/"
           # The desktop entry, icons and the script adding them to the application menu
           cp -r packaging/linux/install.sh packaging/linux/share "$folder/"
           if find publish -name '*.pdb' | grep .; then

@@ -536,9 +536,9 @@ internal sealed partial class MainViewModel : ObservableObject
 	private async Task ScanAsync(CancellationToken cancellationToken)
 	{
 		ShowProgress("Looking for benchmarks…");
-		var directories = AppPaths.DownloadDirectories()
-			.Concat(configuration.ScanDirectories)
-			.ToList();
+		// The scanner skips missing folders and paths seen twice
+		List<string> directories =
+			[AppPaths.UserDownloadDirectory(), .. configuration.ScanDirectories];
 		var items = await Task.Run(() => BenchmarkScanner.Scan(directories, cache)
 			.Select(source =>
 			{

@@ -26,18 +26,6 @@ public class AppPathsTests
 	}
 
 	[Fact]
-	public void FindsTheBundledDownloadsFolderFromARepositoryBuild()
-	{
-		using var repository = new TempDirectory();
-		var downloads = Directory.CreateDirectory(repository.Combine("Downloads")).FullName;
-		File.WriteAllText(Path.Combine(downloads, "README.md"), "");
-		var output = Directory.CreateDirectory(
-			repository.Combine("BenchmarkLauncher", "bin", "Release")).FullName;
-
-		Assert.Equal(downloads, AppPaths.FindBundledDownloads(output));
-	}
-
-	[Fact]
 	public void TheExecutableIsNamedLikeTheAppFolders()
 	{
 		// The csproj's AssemblyName names the executable and the avares:// resource URIs
