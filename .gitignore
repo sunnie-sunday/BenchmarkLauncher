@@ -9,3 +9,9 @@ bin/
 
 # Benchmark zips are proprietary
 *.zip
+
+# md2html
+*.html
+
+# bash
+*.sh

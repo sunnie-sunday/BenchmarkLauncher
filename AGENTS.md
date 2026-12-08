@@ -14,7 +14,7 @@ the game writes to `ffxivbenchmarklauncher.ini`. No authentication, patching or 
 
 ## Build
 
-- `./build.sh` (`dotnet build --configuration Release`), tests with
+- `dotnet build --configuration Release` from the repository root, tests with
   `dotnet test --configuration Release`.
 - The output path is without architecture or framework at `BenchmarkLauncher/bin/Release/`.
 - A clean build (0 warnings) and no `.pdb` files in any output are the baseline checks.
