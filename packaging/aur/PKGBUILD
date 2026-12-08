@@ -1,0 +1,50 @@
+# Maintainer: Sunnie Sunday <sunnie-xiv@protonmail.com>
+# Kept in the upstream repository under packaging/aur and pushed to the AUR with
+# git subtree. Regenerate .SRCINFO after every change:
+#   makepkg --printsrcinfo > .SRCINFO
+
+pkgname=xiv-benchmark-launcher
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Run the benchmarks of a critically acclaimed MMO on Linux'
+arch=('x86_64')
+url='https://github.com/sunnie-sunday/BenchmarkLauncher'
+license=('GPL-3.0-or-later')
+depends=('dotnet-runtime-10.0' 'fontconfig' 'libxrandr' 'libxi' 'libxcursor')
+makedepends=('dotnet-sdk-10.0' 'git')
+optdepends=(
+	'xorg-xwayland: Wayland session support (uses X11)'
+	'vulkan-icd-loader: DXVK, with your GPU'\''s Vulkan driver'
+	'xdg-desktop-portal: the folder picker'
+	'wine: the system Wine option'
+	'gamemode: the GameMode option'
+)
+# Stripping would corrupt the .NET single-file bundle appended to the executable
+options=('!strip' '!debug')
+source=("$pkgname::git+$url.git#tag=v$pkgver")
+sha256sums=('SKIP')
+
+_dotnet() {
+	# Keep NuGet's downloads inside the build folder, and .NET's first-run messages quiet
+	NUGET_PACKAGES="$srcdir/nuget" DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 \
+		DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1 dotnet "$@"
+}
+
+build() {
+	cd "$pkgname"
+	# Framework-dependent: runs on Arch's dotnet-runtime, which gets its own updates
+	_dotnet publish BenchmarkLauncher/BenchmarkLauncher.csproj --configuration Release \
+		--no-self-contained -p:RestoreLockedMode=true --output "$srcdir/publish"
+}
+
+check() {
+	cd "$pkgname"
+	_dotnet test --configuration Release -p:RestoreLockedMode=true
+}
+
+package() {
+	install -D -m 755 "$srcdir/publish/BenchmarkLauncher" "$pkgdir/usr/bin/BenchmarkLauncher"
+	cp -r --no-preserve=ownership "$pkgname/packaging/linux/share" "$pkgdir/usr/"
+	install -D -m 644 "$pkgname/BenchmarkLauncher/Assets/README.md" \
+		"$pkgdir/usr/share/doc/$pkgname/THIRD-PARTY-NOTICES.md"
+}

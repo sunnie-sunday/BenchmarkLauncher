@@ -111,9 +111,10 @@ entry and show the theme icon.
 
 ## Distribution
 
-Releases ship only the self-contained tarball and its `SHA256SUMS`; distribution packages
-(AUR, Flathub) are maintained outside this repository and build from that tarball or
-from source. What they rely on here:
+Releases ship only the self-contained tarball and its `SHA256SUMS`; no distribution
+package is built or released from this repository. The AUR package's recipe is kept here
+(below) but built by each user; a Flathub manifest would live in Flathub's own repository.
+What they rely on here:
 
 - `packaging/linux/share/` installs as is into `/usr/share` (or `/app/share` in a
   Flatpak): every file is named after the app ID, as Flatpak requires, and the desktop
@@ -123,6 +124,31 @@ from source. What they rely on here:
   (`RestoreLockedMode`), which an offline Flatpak build can pre-fetch from.
 - Packaging the published executable must not strip it (`options=('!strip')` in a
   `PKGBUILD`): stripping corrupts the .NET single-file bundle appended to it.
+
+### AUR
+
+`packaging/aur/` holds the `xiv-benchmark-launcher` source package: it builds the tagged
+release from git, framework-dependent on Arch's `dotnet-runtime-10.0`, runs the tests, and
+installs `packaging/linux/share/`. The AUR repository is a filtered copy of that folder,
+pushed by hand with `git subtree`, so its history is this repository's commits that touched
+the folder. The AUR rejects subfolders and any commit without a `PKGBUILD` and a matching
+`.SRCINFO`, so the folder holds only those two files and both always change together.
+
+A release:
+
+1. Set the version in `BenchmarkLauncher.csproj` (`<Version>`), the metainfo (a new
+   `<release>`) and the `PKGBUILD` (`pkgver`, with `pkgrel=1`), then regenerate
+   `.SRCINFO` from `packaging/aur/` with `makepkg --printsrcinfo > .SRCINFO`.
+2. Commit, tag `v<version>` and push both. `publish.yml` fails if the tag, the csproj and
+   the AUR files disagree.
+3. Push the folder to the AUR:
+   ```sh
+   git remote add aur ssh://aur@aur.archlinux.org/xiv-benchmark-launcher.git  # once
+   git subtree push --prefix=packaging/aur aur master
+   ```
+
+A fix to the recipe alone bumps `pkgrel` instead, regenerates `.SRCINFO`, and is pushed
+the same way without a new tag.
 
 ## Wine and DXVK
 

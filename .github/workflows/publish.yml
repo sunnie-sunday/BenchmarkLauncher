@@ -25,6 +25,18 @@ jobs:
             exit 1
           fi
 
+      # The AUR package builds from this tag, so its recipe must name the same version
+      - name: Verify the AUR package version
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          pkgbuild=$(sed -n 's/^pkgver=//p' packaging/aur/PKGBUILD)
+          srcinfo=$(sed -n 's/^\tpkgver = //p' packaging/aur/.SRCINFO)
+          if [ "$pkgbuild" != "$tag" ] || [ "$srcinfo" != "$tag" ]; then
+            echo "::error::packaging/aur has pkgver $pkgbuild (PKGBUILD) and $srcinfo" \
+              "(.SRCINFO), not $tag: update both and regenerate .SRCINFO"
+            exit 1
+          fi
+
   # The same build, tests and debug symbol checks as every push
   build:
     needs: verify

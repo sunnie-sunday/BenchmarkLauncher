@@ -1,0 +1,25 @@
+pkgbase = xiv-benchmark-launcher
+	pkgdesc = Run the benchmarks of a critically acclaimed MMO on Linux
+	pkgver = 0.1.0
+	pkgrel = 1
+	url = https://github.com/sunnie-sunday/BenchmarkLauncher
+	arch = x86_64
+	license = GPL-3.0-or-later
+	makedepends = dotnet-sdk-10.0
+	makedepends = git
+	depends = dotnet-runtime-10.0
+	depends = fontconfig
+	depends = libxrandr
+	depends = libxi
+	depends = libxcursor
+	optdepends = xorg-xwayland: Wayland sessions (the launcher and the benchmarks use X11)
+	optdepends = vulkan-icd-loader: DXVK, with your GPU's Vulkan driver
+	optdepends = xdg-desktop-portal: the folder picker
+	optdepends = wine: the libraries Wine needs, or the System Wine option
+	optdepends = gamemode: the GameMode option
+	options = !strip
+	options = !debug
+	source = xiv-benchmark-launcher::git+https://github.com/sunnie-sunday/BenchmarkLauncher.git#tag=v0.1.0
+	sha256sums = SKIP
+
+pkgname = xiv-benchmark-launcher
