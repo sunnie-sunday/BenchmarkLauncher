@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Adds Benchmark Launcher to the application menu of the current user, pointing at the
-# BenchmarkLauncher executable next to this script. Run it again after moving the folder.
+# Adds XIV Benchmark Launcher to the application menu of the current user, pointing at the
+# xiv-benchmark-launcher executable next to this script. Run it again after moving the folder.
 # --uninstall removes the menu entry and icons; the launcher's settings and data stay.
 set -euo pipefail
 
@@ -31,16 +31,16 @@ if [[ ${1:-} == --uninstall ]]; then
 		rm -f "$icons/$size/apps/$app_id.png"
 	done
 	refresh
-	echo "Removed Benchmark Launcher from the application menu."
+	echo "Removed XIV Benchmark Launcher from the application menu."
 	exit 0
 elif [[ $# -gt 0 ]]; then
 	echo "Usage: $0 [--uninstall]" >&2
 	exit 2
 fi
 
-executable=$here/BenchmarkLauncher
+executable=$here/xiv-benchmark-launcher
 if [[ ! -x $executable ]]; then
-	echo "No BenchmarkLauncher executable next to $0." >&2
+	echo "No xiv-benchmark-launcher executable next to $0." >&2
 	exit 1
 fi
 
@@ -65,4 +65,4 @@ for size in "${sizes[@]}"; do
 done
 
 refresh
-echo "Added Benchmark Launcher to the application menu, running $executable."
+echo "Added XIV Benchmark Launcher to the application menu, running $executable."

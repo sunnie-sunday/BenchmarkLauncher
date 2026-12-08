@@ -1,6 +1,6 @@
 <div align="center">
 	<img src="images/icon.png" width="128">
-	<h1>Benchmark Launcher</h1>
+	<h1>XIV Benchmark Launcher</h1>
 	<p><em>Linux launcher for FINAL FANTASY XIV benchmarks</em></p>
 	<a href="https://www.gnu.org/licenses/gpl-3.0"><img src="https://img.shields.io/badge/License-GPLv3-blue.svg" alt="License: GPL v3"></a>
 	<a href="https://ai-declaration.md"><img src="https://img.shields.io/badge/䷼%20AI--DECLARATION-copilot-fee2e2?labelColor=fee2e2" alt="AI-DECLARATION: copilot"></a>

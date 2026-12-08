@@ -36,4 +36,11 @@ public class AppPathsTests
 
 		Assert.Equal(downloads, AppPaths.FindBundledDownloads(output));
 	}
+
+	[Fact]
+	public void TheExecutableIsNamedLikeTheAppFolders()
+	{
+		// The csproj's AssemblyName names the executable and the avares:// resource URIs
+		Assert.Equal(AppPaths.AppName, typeof(AppPaths).Assembly.GetName().Name);
+	}
 }

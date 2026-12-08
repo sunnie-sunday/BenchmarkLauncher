@@ -4,7 +4,7 @@
         xmlns:settings="using:BenchmarkLauncher.Settings"
         x:Class="BenchmarkLauncher.Windows.MainWindow"
         x:DataType="vm:MainViewModel"
-        Title="Benchmark Launcher"
+        Title="XIV Benchmark Launcher"
         Icon="/Assets/icon.png"
         Width="1040" Height="760"
         MinWidth="820" MinHeight="560">
@@ -235,7 +235,7 @@
 							<TextBlock Classes="hint">
 								The Wine and DXVK builds are XIVLauncher's, downloaded and checked
 								on first launch. Benchmarks run in their own Wine prefix in
-								~/.local/share/BenchmarkLauncher.
+								~/.local/share/xiv-benchmark-launcher.
 							</TextBlock>
 							<Button x:Name="ResetPrefixButton" Content="Reset Wine prefix">
 								<Button.Flyout>

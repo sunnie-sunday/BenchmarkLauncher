@@ -19,7 +19,7 @@ internal sealed partial class BenchmarkItemViewModel : ObservableObject, IDispos
 	private static readonly Lazy<Bitmap> ArchiveIcon = new(() =>
 	{
 		using var stream = AssetLoader.Open(
-			new Uri("avares://BenchmarkLauncher/Assets/package-x-generic.png"));
+			new Uri("avares://xiv-benchmark-launcher/Assets/package-x-generic.png"));
 		return new Bitmap(stream);
 	});
 

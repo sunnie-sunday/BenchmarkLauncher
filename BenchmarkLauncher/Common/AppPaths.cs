@@ -8,7 +8,11 @@ namespace BenchmarkLauncher.Common;
 /// </summary>
 internal sealed class AppPaths
 {
-	public const string AppName = "BenchmarkLauncher";
+	/// <summary>
+	/// The launcher's name outside its code: its config and data folders, its executable
+	/// and its User-Agent. Distinct, as a generic name could clash with other software.
+	/// </summary>
+	public const string AppName = "xiv-benchmark-launcher";
 
 	public AppPaths(string configDirectory, string dataDirectory)
 	{

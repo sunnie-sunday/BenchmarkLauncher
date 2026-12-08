@@ -1,7 +1,7 @@
 # Downloads
 
 Put the official FINAL FANTASY XIV benchmark zips in this folder, as downloaded from
-Square Enix, without extracting them. Benchmark Launcher lists every benchmark it finds
+Square Enix, without extracting them. XIV Benchmark Launcher lists every benchmark it finds
 here (and in your `~/Downloads` folder), then extracts each one once into its own cache
 the first time you launch it.
 

@@ -3,10 +3,13 @@
 	<PropertyGroup>
 		<Version>0.1.0</Version>
 		<Authors>Sunnie Sunday</Authors>
-		<Product>Benchmark Launcher</Product>
+		<Product>XIV Benchmark Launcher</Product>
 		<Description>Linux launcher for FINAL FANTASY XIV benchmarks.</Description>
 		<RepositoryUrl>https://github.com/sunnie-sunday/BenchmarkLauncher</RepositoryUrl>
 		<OutputType>WinExe</OutputType>
+		<!-- The executable's name, the same as AppPaths.AppName; the code keeps its namespace -->
+		<AssemblyName>xiv-benchmark-launcher</AssemblyName>
+		<RootNamespace>BenchmarkLauncher</RootNamespace>
 		<!-- Linux only: runs the Windows benchmarks through Wine -->
 		<RuntimeIdentifier>linux-x64</RuntimeIdentifier>
 		<SelfContained>false</SelfContained>

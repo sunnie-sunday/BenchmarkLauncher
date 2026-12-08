@@ -40,6 +40,13 @@ jobs:
             exit 1
           fi
 
+      - name: Read version
+        id: version
+        run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' \
+            BenchmarkLauncher/BenchmarkLauncher.csproj | head -n 1)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
       - name: Publish
         run: >
           dotnet publish BenchmarkLauncher/BenchmarkLauncher.csproj
@@ -47,27 +54,32 @@ jobs:
           --self-contained
           -p:RestoreLockedMode=true
           -p:EnableCompressionInSingleFile=true
-          --output publish/BenchmarkLauncher
+          --output publish/xiv-benchmark-launcher
 
       - name: Package
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          cp LICENSE publish/BenchmarkLauncher/
-          cp BenchmarkLauncher/Assets/README.md publish/BenchmarkLauncher/THIRD-PARTY-NOTICES.md
-          mkdir -p publish/BenchmarkLauncher/Downloads
-          cp Downloads/README.md publish/BenchmarkLauncher/Downloads/
+          folder=publish/xiv-benchmark-launcher
+          cp LICENSE "$folder/"
+          cp BenchmarkLauncher/Assets/README.md "$folder/THIRD-PARTY-NOTICES.md"
+          mkdir -p "$folder/Downloads"
+          cp Downloads/README.md "$folder/Downloads/"
           # The desktop entry, icons and the script adding them to the application menu
-          cp -r packaging/linux/install.sh packaging/linux/share publish/BenchmarkLauncher/
+          cp -r packaging/linux/install.sh packaging/linux/share "$folder/"
           if find publish -name '*.pdb' | grep .; then
             echo "::error::Debug symbols found in the published output"
             exit 1
           fi
-          # A tarball keeps the executable bit, which artifact zips drop
-          tar -C publish -czf BenchmarkLauncher-linux-x64.tar.gz BenchmarkLauncher
+          # A tarball keeps the executable bit, which artifact zips drop. The folder inside has
+          # no version, so extracting a new release over the old keeps install.sh's menu entry
+          tar -C publish -czf "xiv-benchmark-launcher-$VERSION-linux-x64.tar.gz" \
+            xiv-benchmark-launcher
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: BenchmarkLauncher-linux-x64
-          path: BenchmarkLauncher-linux-x64.tar.gz
+          name: xiv-benchmark-launcher-linux-x64
+          path: xiv-benchmark-launcher-*-linux-x64.tar.gz
           if-no-files-found: error
           retention-days: 7

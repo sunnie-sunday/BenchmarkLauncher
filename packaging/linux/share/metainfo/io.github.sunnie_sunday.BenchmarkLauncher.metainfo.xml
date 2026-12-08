@@ -5,7 +5,7 @@
 	<metadata_license>CC0-1.0</metadata_license>
 	<project_license>GPL-3.0-or-later</project_license>
 
-	<name>Benchmark Launcher</name>
+	<name>XIV Benchmark Launcher</name>
 	<summary>Run the benchmarks of a critically acclaimed MMO on Linux</summary>
 	<developer id="io.github.sunnie_sunday">
 		<name>Sunnie Sunday</name>
@@ -25,7 +25,7 @@
 
 	<launchable type="desktop-id">io.github.sunnie_sunday.BenchmarkLauncher.desktop</launchable>
 	<provides>
-		<binary>BenchmarkLauncher</binary>
+		<binary>xiv-benchmark-launcher</binary>
 	</provides>
 
 	<url type="homepage">https://github.com/sunnie-sunday/BenchmarkLauncher</url>

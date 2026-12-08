@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=Benchmark Launcher
+Name=XIV Benchmark Launcher
 Comment=Run the benchmarks of a critically acclaimed MMO on Linux
 Icon=io.github.sunnie_sunday.BenchmarkLauncher
-TryExec=BenchmarkLauncher
-Exec=BenchmarkLauncher
+TryExec=xiv-benchmark-launcher
+Exec=xiv-benchmark-launcher
 Terminal=false
 Categories=Game;
 Keywords=XIV;Benchmark;MMO;Wine;DXVK;

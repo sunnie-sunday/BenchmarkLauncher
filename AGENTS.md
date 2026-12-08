@@ -1,4 +1,4 @@
-# Benchmark Launcher
+# XIV Benchmark Launcher
 
 Minimal Linux launcher (C#, .NET 10, Avalonia) for the FINAL FANTASY XIV benchmarks,
 from Shadowbringers to Evercold. It extracts a benchmark zip once into a cache, then runs

@@ -805,7 +805,7 @@ internal sealed partial class MainViewModel : ObservableObject
 	{
 		var http = new HttpClient();
 		var version = typeof(MainViewModel).Assembly.GetName().Version?.ToString(3) ?? "0";
-		http.DefaultRequestHeaders.UserAgent.ParseAdd($"BenchmarkLauncher/{version}");
+		http.DefaultRequestHeaders.UserAgent.ParseAdd($"{AppPaths.AppName}/{version}");
 		return http;
 	}
 }

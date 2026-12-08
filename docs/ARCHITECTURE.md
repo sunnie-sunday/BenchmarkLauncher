@@ -1,6 +1,6 @@
 # Architecture
 
-How Benchmark Launcher runs the official FINAL FANTASY XIV benchmarks, and where each fact
+How XIV Benchmark Launcher runs the official FINAL FANTASY XIV benchmarks, and where each fact
 it relies on comes from.
 
 ## Supported benchmarks
@@ -16,7 +16,7 @@ native code, so their settings could only be guessed.
    `ffxiv-<name>-bench.exe` and `game/ffxiv_dx11.exe` (`Benchmarks/BenchmarkSource.cs`).
 2. **Agree** to the benchmark's license agreement, read from its official launcher, the
    first time it is launched (see [License agreement](#license-agreement)).
-3. **Extract** a zip once into `$XDG_DATA_HOME/BenchmarkLauncher/benchmarks/<id>-<size>/`
+3. **Extract** a zip once into `$XDG_DATA_HOME/xiv-benchmark-launcher/benchmarks/<id>-<size>/`
    (`Benchmarks/ZipCache.cs`). The game reads its data files at random offsets, which a
    compressed zip can't serve quickly.
 4. **Prepare** Wine and DXVK (see [Wine and DXVK](#wine-and-dxvk)).
@@ -28,7 +28,7 @@ native code, so their settings could only be guessed.
 6. **Run** `game/ffxiv_dx11.exe` with the benchmark root as working directory and the
    arguments below. The official launcher is never started.
 7. **Read** the `[SCORE]` section the game wrote back, and append the run to
-   `$XDG_DATA_HOME/BenchmarkLauncher/results.json` (`Results/ResultHistory.cs`).
+   `$XDG_DATA_HOME/xiv-benchmark-launcher/results.json` (`Results/ResultHistory.cs`).
 
 Steps 2 to 7 are `RunBenchmarkAsync` in `Windows/ViewModels/MainViewModel.cs`, and
 steps 5 to 7 are `Benchmarks/BenchmarkRun.cs`.
@@ -37,12 +37,12 @@ steps 5 to 7 are `Benchmarks/BenchmarkRun.cs`.
 
 | Path | Content |
 |------|---------|
-| `$XDG_CONFIG_HOME/BenchmarkLauncher/settings.json` | display, preset, custom graphics values, Wine options, extra scanned folders, agreed EULAs |
-| `$XDG_DATA_HOME/BenchmarkLauncher/benchmarks/` | extracted zips, one folder per zip version |
-| `$XDG_DATA_HOME/BenchmarkLauncher/wine/`, `dxvk/` | downloaded Wine and DXVK builds |
-| `$XDG_DATA_HOME/BenchmarkLauncher/wineprefix/` | the Wine prefix |
-| `$XDG_DATA_HOME/BenchmarkLauncher/logs/` | Wine's output, one file per run |
-| `$XDG_DATA_HOME/BenchmarkLauncher/results.json` | every run's score and settings |
+| `$XDG_CONFIG_HOME/xiv-benchmark-launcher/settings.json` | display, preset, custom graphics values, Wine options, extra scanned folders, agreed EULAs |
+| `$XDG_DATA_HOME/xiv-benchmark-launcher/benchmarks/` | extracted zips, one folder per zip version |
+| `$XDG_DATA_HOME/xiv-benchmark-launcher/wine/`, `dxvk/` | downloaded Wine and DXVK builds |
+| `$XDG_DATA_HOME/xiv-benchmark-launcher/wineprefix/` | the Wine prefix |
+| `$XDG_DATA_HOME/xiv-benchmark-launcher/logs/` | Wine's output, one file per run |
+| `$XDG_DATA_HOME/xiv-benchmark-launcher/results.json` | every run's score and settings |
 
 Custom graphics values are shared by every benchmark: each one uses the values it accepts
 and completes the rest from High (Desktop) (`GraphicsProfile.Resolve`).
@@ -50,7 +50,7 @@ and completes the rest from High (Desktop) (`GraphicsProfile.Resolve`).
 ## License agreement
 
 Each official launcher shows Square Enix's software license agreement before a run. As
-Benchmark Launcher bypasses it, it shows the same agreement, with Agree and Decline,
+XIV Benchmark Launcher bypasses it, it shows the same agreement, with Agree and Decline,
 the first time each benchmark is launched, and remembers the answer in `settings.json`.
 
 The text is read from the user's own copy of the official launcher, inside the zip or the
@@ -118,7 +118,7 @@ What they rely on here:
 
 - `packaging/linux/share/` installs as is into `/usr/share` (or `/app/share` in a
   Flatpak): every file is named after the app ID, as Flatpak requires, and the desktop
-  entry's plain `Exec=BenchmarkLauncher` expects the executable in `PATH`.
+  entry's plain `Exec=xiv-benchmark-launcher` expects the executable in `PATH`.
 - The AppStream metainfo validates with `appstreamcli validate`, as Flathub checks.
 - Source builds restore exactly the NuGet packages in `packages.lock.json`
   (`RestoreLockedMode`), which an offline Flatpak build can pre-fetch from.
@@ -153,7 +153,7 @@ the same way without a new tag.
 ## Wine and DXVK
 
 Benchmarks run in the launcher's own Wine prefix,
-`$XDG_DATA_HOME/BenchmarkLauncher/wineprefix`, independent of any XIVLauncher install. It
+`$XDG_DATA_HOME/xiv-benchmark-launcher/wineprefix`, independent of any XIVLauncher install. It
 is set up like XIVLauncher.Core sets up its own, because the FINAL FANTASY XIV testing is in
 the Wine and DXVK builds, not in the prefix (`Wine/CompatibilityTools.cs`):
 
@@ -212,7 +212,7 @@ built by `Settings/ArgumentBuilder.cs` in this order:
 | `Bench.CharacterCreation=1` | character creator only |
 
 The official launchers also pass sound volumes and mutes, the graphics adapter name
-(`SYS.MainAdapter`) and, optionally, `Bench.ScaleUI`. Benchmark Launcher leaves them out, so
+(`SYS.MainAdapter`) and, optionally, `Bench.ScaleUI`. XIV Benchmark Launcher leaves them out, so
 the game uses its defaults and its default adapter.
 
 ## Graphics settings per benchmark
@@ -288,7 +288,7 @@ through DXVK as the game does and writes them to `data/DxgiDesc.dat`
   height, refresh rate numerator and denominator, format, scanline order, scaling).
 
 The official launchers list the monitors of every card except Microsoft's software
-renderer (vendor 0x1414, device 0x8C) and default to the first one. Benchmark Launcher
+renderer (vendor 0x1414, device 0x8C) and default to the first one. XIV Benchmark Launcher
 writes that card to `[EVN]`; it doesn't pass the official `SYS.MainAdapter` argument, so
 the game keeps its default card. When no card is found (the helper is missing, fails or
 writes an unreadable file), both entries are removed, so the overlay names no card rather
@@ -310,7 +310,7 @@ The rest of every table: 1152 × 864, 1280 × 768, 1280 × 780, 1280 × 960, 128
 1360 × 768, 1440 × 1080, 1600 × 900, 1600 × 1000, 1600 × 1024, 1600 × 1200, 1680 × 1050,
 1920 × 1200 (and 1024 × 768 in Evercold, no longer official there).
 
-Benchmark Launcher builds its list the same way (`Settings/ScreenSizes.cs`), from the
+XIV Benchmark Launcher builds its list the same way (`Settings/ScreenSizes.cs`), from the
 modes of the detected card's first monitor, saved in `settings.json` after each launch.
 Before the first launch, when no monitor has been detected yet, it offers the benchmark's
 table and the resolutions of the user's screens, which are always among the monitor's
@@ -320,7 +320,7 @@ it.
 
 Only Evercold's launcher hides, in windowed and borderless modes, the sizes larger than
 the desktop (`IsEnableAtWinAndVFS`); the other three show every mode in every screen mode.
-Evercold's helper reports the desktop size in each `MONI` record, which Benchmark Launcher
+Evercold's helper reports the desktop size in each `MONI` record, which XIV Benchmark Launcher
 saves with the monitor's modes and uses for that filter. DXGI lists every mode the monitor
 supports, so a 4K monitor on a 1080p desktop would otherwise offer 4K.
 
@@ -335,7 +335,7 @@ The game writes `[SCORE]` at the end of a full run:
 - `SCORE_TIMEYEAR` to `SCORE_TIMESECOND`: when the run finished.
 
 Loading times are not in the ini: the official launchers read them from binary files in
-`data/`, which Benchmark Launcher doesn't use yet.
+`data/`, which XIV Benchmark Launcher doesn't use yet.
 
 ## Colors
 
