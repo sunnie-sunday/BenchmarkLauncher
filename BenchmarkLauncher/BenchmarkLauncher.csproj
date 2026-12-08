@@ -14,7 +14,7 @@
 		<RuntimeIdentifier>linux-x64</RuntimeIdentifier>
 		<SelfContained>false</SelfContained>
 		<AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
-		<!-- Publish as one executable (self-contained is chosen on the command line) -->
+		<!-- Publish as one executable (running on the system's .NET runtime) -->
 		<PublishSingleFile>true</PublishSingleFile>
 		<IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
 		<!-- The single-file analyzer needs the SDK's ILLink package, whose version follows the

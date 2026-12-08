@@ -214,7 +214,9 @@ and is the X11 window class (`Program.AppId`), so desktops match the window to i
   48 to 256 are scaled from it; it doesn't read below 48, so the 32 is a separate drawing,
   scaled to 24 and 16. Each is made with ImageMagick: `magick <from> [-filter Lanczos
   -resize <size>] -strip PNG32:<to>`.
-- The release tarball is the self-contained executable with `LICENSE`,
+- The .NET runtime isn't contained: uses the system's .NET
+  (a Flatpak would bundle it, built by Flathub).
+- The release tarball is the executable with `LICENSE`,
   `THIRD-PARTY-NOTICES.md`, `install.sh` and `share/`. `install.sh` adds the entry and
   icons to `$XDG_DATA_HOME` pointing at that executable; `--uninstall` removes them.
 - Source builds restore exactly the packages in `packages.lock.json`, which an offline

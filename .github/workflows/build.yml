@@ -47,13 +47,12 @@ jobs:
             BenchmarkLauncher/BenchmarkLauncher.csproj | head -n 1)
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
+      # Runs on the system's .NET runtime
       - name: Publish
         run: >
           dotnet publish BenchmarkLauncher/BenchmarkLauncher.csproj
           --configuration Release
-          --self-contained
           -p:RestoreLockedMode=true
-          -p:EnableCompressionInSingleFile=true
           --output publish/xiv-benchmark-launcher
 
       - name: Package
