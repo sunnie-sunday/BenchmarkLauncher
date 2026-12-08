@@ -1,0 +1,57 @@
+name: Publish
+
+on:
+  push:
+    tags: [ 'v*' ]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout tag
+        uses: actions/checkout@v5
+
+      - name: Verify tag matches csproj Version
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' \
+            BenchmarkLauncher/BenchmarkLauncher.csproj | head -n 1)
+          if [ "$tag" != "$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match <Version>$version</Version>"
+            exit 1
+          fi
+
+  # The same build, tests and debug symbol checks as every push
+  build:
+    needs: verify
+    uses: ./.github/workflows/build.yml
+
+  release:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download build
+        uses: actions/download-artifact@v4
+        with:
+          name: BenchmarkLauncher-linux-x64
+
+      - name: Write checksums
+        run: sha256sum BenchmarkLauncher-linux-x64.tar.gz > SHA256SUMS
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME"
+          BenchmarkLauncher-linux-x64.tar.gz SHA256SUMS
+          --repo "$GITHUB_REPOSITORY"
+          --title "$GITHUB_REF_NAME"
+          --verify-tag
+          --generate-notes

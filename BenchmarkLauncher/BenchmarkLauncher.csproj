@@ -4,7 +4,7 @@
 		<Version>0.1.0</Version>
 		<Authors>Sunnie Sunday</Authors>
 		<Product>Benchmark Launcher</Product>
-		<Description>Minimal Linux launcher for the FINAL FANTASY XIV benchmarks.</Description>
+		<Description>Linux launcher for FINAL FANTASY XIV benchmarks.</Description>
 		<RepositoryUrl>https://github.com/sunnie-sunday/BenchmarkLauncher</RepositoryUrl>
 		<OutputType>WinExe</OutputType>
 		<!-- Linux only: runs the Windows benchmarks through Wine -->

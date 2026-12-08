@@ -6,6 +6,8 @@ on:
   pull_request:
     branches: [ main ]
   workflow_dispatch:
+  # publish.yml reuses this build for releases
+  workflow_call:
 
 jobs:
   build:
