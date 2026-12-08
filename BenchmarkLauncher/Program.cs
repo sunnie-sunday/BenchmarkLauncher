@@ -7,6 +7,12 @@ namespace BenchmarkLauncher;
 
 internal static class Program
 {
+	/// <summary>
+	/// The app ID naming the desktop entry and icons in <c>packaging/linux</c>. Used as the
+	/// X11 window class so desktops match the window to its entry.
+	/// </summary>
+	public const string AppId = "io.github.sunnie_sunday.BenchmarkLauncher";
+
 	[STAThread]
 	public static int Main(string[] args)
 	{
@@ -17,6 +23,7 @@ internal static class Program
 	{
 		return AppBuilder.Configure<App>()
 			.UsePlatformDetect()
+			.With(new X11PlatformOptions { WmClass = AppId })
 			.WithInterFont();
 	}
 }

@@ -79,6 +79,34 @@ Before extraction, the list shows the archive icon of GNOME's Adwaita icon theme
 (LGPL v3, conveyed under the GPL v3), bundled with its source and attribution in
 `BenchmarkLauncher/Assets/`.
 
+## Desktop integration
+
+The app ID `io.github.sunnie_sunday.BenchmarkLauncher` names the desktop entry and the
+icons, and is the X11 window class (`Program.AppId`), so desktops match the window to its
+entry and show the theme icon.
+
+- `images/icon.png` (256 × 256) is the master icon: the README's, and embedded as the
+  window icon for when no entry is installed.
+- `packaging/linux/share/` mirrors `/usr/share`: the desktop entry and the hicolor icons
+  from 16 to 256 pixels. The master doesn't read below 48, so 32 is a separate, simpler
+  drawing, and 24 and 16 are scaled from it. To regenerate them, from the repository root
+  (`hicolor` is `packaging/linux/share/icons/hicolor`, and each file is
+  `apps/<app id>.png`):
+
+  | Sizes | From | Command |
+  |---|---|---|
+  | 256 | `images/icon.png` | `magick <from> -strip PNG32:<to>` |
+  | 128, 64, 48 | `images/icon.png` | `magick <from> -filter Lanczos -resize <size> -strip PNG32:<to>` |
+  | 24 | `hicolor/32x32` | `magick <from> -filter Triangle -resize 24x24 -strip PNG32:<to>` |
+  | 16 | `hicolor/32x32` | `magick <from> -filter Box -resize 16x16 -strip PNG32:<to>` |
+
+  The 32 has no other source: edit it in place.
+- The release tarball carries `install.sh` and `share/` next to the executable. The script
+  copies the entry and icons into `$XDG_DATA_HOME` with `Exec` and `TryExec` pointing at
+  that executable, so the entry disappears from menus if the folder moves.
+  `--uninstall` removes them. A distribution package would instead copy `share/` into
+  `/usr/share` and the executable into `PATH`, as the template's `Exec` expects.
+
 ## Wine and DXVK
 
 Benchmarks run in the launcher's own Wine prefix,

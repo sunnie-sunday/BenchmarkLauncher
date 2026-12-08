@@ -16,3 +16,10 @@ LGPL's additional permissions.
 ```sh
 rsvg-convert -w 96 -h 96 package-x-generic.svg -o package-x-generic.png
 ```
+
+## icon
+
+`images/icon.png` at the repository root is Benchmark Launcher's own icon, under the
+project's GPL v3. It is embedded as `Assets/icon.png` for the window, and the desktop
+icons in `packaging/linux/share/icons/` from 48 to 256 pixels are scaled from it. The 32,
+also the project's own, is a simpler drawing for small sizes, scaled to 24 and 16.
