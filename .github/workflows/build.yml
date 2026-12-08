@@ -61,8 +61,7 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           folder=publish/xiv-benchmark-launcher
-          cp LICENSE "$folder/"
-          cp BenchmarkLauncher/Assets/README.md "$folder/THIRD-PARTY-NOTICES.md"
+          cp LICENSE THIRD-PARTY-NOTICES.md "$folder/"
           mkdir -p "$folder/Downloads"
           cp Downloads/README.md "$folder/Downloads/"
           # The desktop entry, icons and the script adding them to the application menu

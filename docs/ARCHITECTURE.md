@@ -76,8 +76,8 @@ images and their `RT_ICON` ids, and the largest is used. Every launcher has a 25
 PNG, used as is; a bitmap image would be wrapped in a one-image `.ico` file.
 
 Before extraction, the list shows the archive icon of GNOME's Adwaita icon theme
-(LGPL v3, conveyed under the GPL v3), bundled with its source and attribution in
-`BenchmarkLauncher/Assets/`.
+(LGPL v3, conveyed under the GPL v3), bundled in `BenchmarkLauncher/Assets/` and credited
+in `THIRD-PARTY-NOTICES.md`.
 
 ## Desktop integration
 
@@ -120,6 +120,8 @@ What they rely on here:
   Flatpak): every file is named after the app ID, as Flatpak requires, and the desktop
   entry's plain `Exec=xiv-benchmark-launcher` expects the executable in `PATH`.
 - The AppStream metainfo validates with `appstreamcli validate`, as Flathub checks.
+- `THIRD-PARTY-NOTICES.md` must ship with every copy: the licenses of the packages
+  referenced directly (MIT) require their notices to accompany it.
 - Source builds restore exactly the NuGet packages in `packages.lock.json`
   (`RestoreLockedMode`), which an offline Flatpak build can pre-fetch from.
 - Packaging the published executable must not strip it (`options=('!strip')` in a

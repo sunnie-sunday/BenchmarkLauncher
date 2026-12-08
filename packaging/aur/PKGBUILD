@@ -45,6 +45,5 @@ check() {
 package() {
 	install -D -m 755 "$srcdir/publish/$pkgname" "$pkgdir/usr/bin/$pkgname"
 	cp -r --no-preserve=ownership "$pkgname/packaging/linux/share" "$pkgdir/usr/"
-	install -D -m 644 "$pkgname/BenchmarkLauncher/Assets/README.md" \
-		"$pkgdir/usr/share/doc/$pkgname/THIRD-PARTY-NOTICES.md"
+	install -D -m 644 -t "$pkgdir/usr/share/licenses/$pkgname" "$pkgname/THIRD-PARTY-NOTICES.md"
 }

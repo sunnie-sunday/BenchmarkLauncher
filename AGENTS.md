@@ -31,7 +31,7 @@ the game writes to `ffxivbenchmarklauncher.ini`. No authentication, patching or 
 - `Common/`: shared helpers (XDG paths, the user's settings, RTF to text).
 - `Windows/`: the Avalonia main window; its state and actions in `Windows/ViewModels/`
   (CommunityToolkit.Mvvm), so the code-behind stays limited to the window itself.
-- `Assets/`: bundled images, each with its license and source in `Assets/README.md`.
+- `Assets/`: bundled images.
 - `packaging/` (repository root): `linux/` holds the desktop entry, icons and AppStream
   metadata (`share/`, installed as is by distribution packages) and the tarball's
   `install.sh`; `aur/` holds the AUR recipe, pushed by hand with `git subtree`. No
@@ -61,6 +61,8 @@ the game writes to `ffxivbenchmarklauncher.ini`. No authentication, patching or 
   commit decompiled code or data, and record where each fact came from in
   `docs/ARCHITECTURE.md`.
 - Never commit or bundle proprietary benchmark files, Wine or DXVK builds.
+- `THIRD-PARTY-NOTICES.md` holds the licenses of the primary dependencies and bundled
+  assets, and ships with every copy.
 
 **Filesystem**
 

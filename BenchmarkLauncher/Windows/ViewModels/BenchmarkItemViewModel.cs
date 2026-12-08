@@ -15,7 +15,7 @@ internal sealed partial class BenchmarkItemViewModel : ObservableObject, IDispos
 	// Twice the shown size, to stay sharp on high-density screens
 	private const int IconWidth = 96;
 
-	// Adwaita's archive icon, for a benchmark not extracted yet (see Assets/README.md)
+	// Adwaita's archive icon, for a benchmark not extracted yet (see THIRD-PARTY-NOTICES.md)
 	private static readonly Lazy<Bitmap> ArchiveIcon = new(() =>
 	{
 		using var stream = AssetLoader.Open(
